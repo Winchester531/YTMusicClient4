@@ -8,10 +8,12 @@ A native SwiftUI client for **YouTube Music** targeting **iOS 15+**. It plays mu
 
 - 🔍 **Search** — search songs, videos, albums and artists (debounced live search)
 - 🏠 **Home** — trending / featured tracks surfaced from YouTube Music
+- ❤️ **Library** — your liked songs and albums from YouTube Music (requires sign-in)
 - 📥 **Downloads** — save any track's audio stream to the device for offline playback
 - 🎵 **Full player** — artwork, progress slider, transport controls (play/pause/next/previous), auto-advance queue
 - 🚫 **No ads** — no ad SDKs or banners anywhere in the UI; you control every screen
 - 📱 **iOS 15+** — native SwiftUI + AVFoundation, no third-party dependencies
+- 🔐 **Sign-in (optional)** — paste your YouTube Music cookie to unlock reliable playback and your library
 
 ## Project structure
 
@@ -23,23 +25,27 @@ YTMusicClient/
 │   ├── Info.plist                  # app metadata + ATS exceptions for streams
 │   ├── Models/Track.swift          # Track / Artist / Album / SearchResult / DownloadedTrack
 │   ├── API/
-│   │   ├── YTMusicAPI.swift        # Innertube client (search, watch-playlist, player)
+│   │   ├── YTMusicAPI.swift        # Innertube client (search, watch-playlist, player, library)
 │   │   ├── JSONHelpers.swift       # shared JSON walking helpers
 │   │   ├── SearchParser.swift      # search result parsing
 │   │   ├── WatchPlaylistParser.swift  # queue/track metadata parsing
-│   │   └── DurationParser.swift    # duration + thumbnail extraction
+│   │   ├── DurationParser.swift    # duration + thumbnail extraction
+│   │   └── LibraryParser.swift     # liked songs + albums parsing
 │   ├── Services/
 │   │   ├── PlayerManager.swift     # AVPlayer playback + queue management
-│   │   └── DownloadManager.swift   # offline downloads (Documents/Downloads)
+│   │   ├── DownloadManager.swift   # offline downloads (Documents/Downloads)
+│   │   └── AuthManager.swift       # cookie-based sign-in (Keychain storage)
 │   └── Views/
 │       ├── ContentView.swift       # tab bar + mini player + full-screen cover
-│       ├── HomeView.swift          # trending content
+│       ├── HomeView.swift          # trending content + account button
 │       ├── SearchView.swift        # live search
-│       ├── LibraryView.swift       # downloaded tracks (offline)
+│       ├── LibraryView.swift       # liked songs/albums (signed in) + downloads
+│       ├── AccountView.swift       # sign-in sheet (cookie paste)
 │       ├── PlayerView.swift        # full-screen now playing
 │       ├── MiniPlayerBar.swift     # mini player above tab bar
 │       ├── TrackRowView.swift      # track row with download button
 │       ├── SearchResultRow.swift   # search result row
+│       ├── AlbumRowView.swift      # library album row (play via search)
 │       ├── DownloadedTrackRow.swift# downloaded track row
 │       └── AsyncImageView.swift    # async image loader
 └── scripts/                        # Python validation scripts (dev only)
@@ -108,8 +114,21 @@ You need **Xcode** and **[XcodeGen](https://github.com/yonaskolb/XcodeGen)** ins
 - **Streaming URLs** come from the `player` endpoint. Depending on YouTube's bot detection, some tracks may require sign-in; when that happens the app shows a clear error message instead of crashing. On most residential connections / real devices this works without auth for many tracks.
 - **Downloads** fetch the same stream URL and save it to `Documents/Downloads` (persisted across launches). Downloaded tracks play offline via AVFoundation.
 
+## Signing in (optional, unlocks library + reliable playback)
+
+YouTube Music increasingly requires an authenticated session for full playback and for the user's library. To sign in:
+
+1. Open [music.youtube.com](https://music.youtube.com) in a browser on your computer and sign in to your Google account.
+2. Press **F12** (or Cmd+Option+I on Mac) → go to the **Application / Storage** tab → find **Cookies** for `music.youtube.com`.
+3. Copy the value of `__Secure-3PAPISID` (or paste the full cookie header — the app extracts what it needs).
+4. In the app, tap your profile icon (top right on Home) → **Account** → paste the cookie → **Sign in**.
+
+The cookie is stored securely in the iOS Keychain and is only sent to `music.youtube.com` — never to any third party. You can sign out at any time from the same sheet.
+
+> Signing in unlocks: reliable playback of all tracks, your **Liked Songs** playlist, and your library **Albums** (shown on the Library tab). Without sign-in, search and many tracks still work; some may be blocked by YouTube's bot detection.
+
 ## Notes & limitations
 
 - This is an unofficial client; YouTube may change its API at any time, which can break parsing. The parsers are written defensively and degrade gracefully.
 - Streaming URLs expire (~6 hours). If a stream fails mid-playback, the app surfaces an error message — re-tap play to retry.
-- No account login is implemented yet; adding OAuth would unlock more reliable streaming for all tracks. This can be added later by reusing `YTMusicAPI` with an auth token.
+- Sign-in uses cookie auth (not full OAuth). The `__Secure-3PAPISID` cookie is long-lived but may expire; if sign-in stops working, paste a fresh cookie from your browser.

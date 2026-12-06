@@ -1,51 +1,133 @@
 import SwiftUI
 
-/// Library tab â€” shows downloaded tracks (offline playback) with delete option.
+/// Library tab â€” shows the user's YouTube Music library (liked songs + albums) and downloaded tracks.
 struct LibraryView: View {
     @EnvironmentObject var player: PlayerManager
+    @EnvironmentObject var auth: AuthManager
+    @Environment(\.openAccount) private var openAccount
+
     @State private var downloads: [DownloadedTrack] = []
-    @State private var isLoading = true
+    @State private var likedSongs: [Track] = []
+    @State private var albums: [LibraryAlbum] = []
+    @State private var isLoadingDownloads = true
+    @State private var isLoadingLibrary = false
+    @State private var libraryError: String?
 
     var body: some View {
         NavigationView {
-            Group {
-                if isLoading {
-                    ProgressView().scaleEffect(1.5)
-                } else if downloads.isEmpty {
-                    VStack(spacing: 16) {
-                        Image(systemName: "arrow.down.circle")
-                            .font(.system(size: 60))
-                            .foregroundColor(.secondary.opacity(0.5))
-                        Text("No downloads yet")
-                            .font(.title3)
-                            .bold()
-                        Text("Tap the download button on any track to save it for offline listening.")
-                            .multilineTextAlignment(.center)
-                            .foregroundColor(.secondary)
-                            .padding(.horizontal, 32)
-                    }
-                } else {
-                    List {
-                        Section(header: Text("Downloaded (\(downloads.count))")) {
-                            ForEach(downloads) { entry in
-                                DownloadedTrackRow(entry: entry)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    // Account status banner (if not signed in).
+                    if !auth.isLoggedIn {
+                        Button { openAccount.wrappedValue = true } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "person.crop.circle")
+                                    .font(.title2)
+                                    .foregroundColor(.accentColor)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("Sign in to see your library")
+                                        .font(.headline)
+                                    Text("Liked songs and albums from YouTube Music appear here after sign-in.")
+                                        .font(.subheadline)
+                                        .foregroundColor(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .foregroundColor(.secondary)
                             }
-                            .onDelete(perform: deleteEntries)
+                            .padding()
+                            .background(RoundedRectangle(cornerRadius: 12).fill(Color(.systemGray6)))
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, 16)
+                    } else {
+                        // Library sections (requires sign-in).
+                        if isLoadingLibrary {
+                            ProgressView().scaleEffect(1.5).frame(maxWidth: .infinity, minHeight: 120)
+                        } else if let error = libraryError {
+                            VStack(spacing: 8) {
+                                Text(error).foregroundColor(.secondary).multilineTextAlignment(.center)
+                                Button("Retry") { Task { await loadLibrary() } }
+                                    .buttonStyle(.borderedProminent)
+                            }
+                            .padding(24)
+                        } else {
+                            if !likedSongs.isEmpty {
+                                librarySectionHeader(title: "Liked Songs (\(likedSongs.count))", icon: "heart.fill")
+                                ForEach(likedSongs) { track in TrackRowView(track: track) }
+                            }
+                            if !albums.isEmpty {
+                                librarySectionHeader(title: "Albums (\(albums.count))", icon: "square.stack.fill")
+                                ForEach(albums) { album in AlbumRowView(album: album) }
+                            }
+                            if likedSongs.isEmpty && albums.isEmpty {
+                                Text("Your library is empty. Add songs and albums on YouTube Music to see them here.")
+                                    .foregroundColor(.secondary)
+                                    .multilineTextAlignment(.center)
+                                    .padding(24)
+                            }
                         }
                     }
-                    .listStyle(.insetGrouped)
+
+                    // Downloaded tracks section (always available, offline playback).
+                    librarySectionHeader(title: "Downloaded (\(downloads.count))", icon: "arrow.down.circle")
+                    if isLoadingDownloads {
+                        ProgressView().scaleEffect(1.2).frame(maxWidth: .infinity, minHeight: 60)
+                    } else if downloads.isEmpty {
+                        Text("No downloads yet. Tap the download button on any track to save it for offline listening.")
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                            .padding(24)
+                    } else {
+                        ForEach(downloads) { entry in DownloadedTrackRow(entry: entry) }
+                            .onDelete(perform: deleteEntries)
+                    }
                 }
+                .padding(.bottom, 100)
             }
             .navigationTitle("Library")
         }
         .task { await refresh() }
+        .onChange(of: auth.isLoggedIn) { _ in Task { await loadLibrary() } }
     }
 
+    // MARK: - Section header helper
+
+    private func librarySectionHeader(title: String, icon: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon).foregroundColor(.accentColor)
+            Text(title).font(.headline)
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+    }
+    // MARK: - Data loading
+
     private func refresh() async {
-        isLoading = true
+        isLoadingDownloads = true
         downloads = DownloadManager.shared.loadLibrary()
             .sorted { $0.downloadedAt > $1.downloadedAt }
-        isLoading = false
+        isLoadingDownloads = false
+        await loadLibrary()
+    }
+
+    private func loadLibrary() async {
+        guard auth.isLoggedIn else { return }
+        isLoadingLibrary = true
+        libraryError = nil
+        let api = YTMusicAPI.shared
+        do {
+            likedSongs = try await api.getLikedSongs(limit: 50)
+        } catch {
+            // Non-fatal — albums may still load.
+            libraryError = "Could not load liked songs. Check your connection and sign in again if needed."
+        }
+        do {
+            albums = try await api.getLibraryAlbums(limit: 50)
+        } catch {
+            // Non-fatal — keep whatever loaded.
+        }
+        isLoadingLibrary = false
     }
 
     private func deleteEntries(at offsets: IndexSet) {

@@ -100,3 +100,13 @@ struct DownloadedTrack: Codable, Identifiable, Hashable {
         return URL(string: s)
     }
 }
+
+/// An album in the user's YouTube Music library (requires sign-in).
+struct LibraryAlbum: Identifiable, Hashable {
+    let browseId: String
+    let title: String
+    let subtitle: String?     // e.g. "Artist • Year" or artist names
+    let thumbnailURL: URL?
+
+    var id: String { browseId }
+}

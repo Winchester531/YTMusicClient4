@@ -36,7 +36,7 @@ final class YTMusicAPI {
     }
 
     private var baseHeaders: [String: String] {
-        [
+        var headers: [String: String] = [
             "Content-Type": "application/json",
             "User-Agent": (
                 "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) " +
@@ -44,6 +44,15 @@ final class YTMusicAPI {
             ),
             "Origin": "https://music.youtube.com",
         ]
+        // Attach auth headers when the user is signed in (required for playback + library).
+        let auth = AuthManager.shared
+        if let cookie = auth.cookieHeaderValue {
+            headers["Cookie"] = cookie
+        }
+        if let authorization = auth.authorizationHeader() {
+            headers["Authorization"] = authorization
+        }
+        return headers
     }
 
     private func contextBody(extra: [String: Any] = [:]) -> [String: Any] {
@@ -138,6 +147,22 @@ final class YTMusicAPI {
             }
         }
         return nil
+    }
+
+    // MARK: - Library (requires sign-in)
+
+    /// Fetch the user's liked songs (the "Liked Songs" playlist, LM).
+    func getLikedSongs(limit: Int = 50) async throws -> [Track] {
+        let body = contextBody(extra: ["browseId": "VLLM"])
+        let json = try await post("browse", body: body)
+        return parseLibrarySongs(json, limit: limit)
+    }
+
+    /// Fetch the user's library albums.
+    func getLibraryAlbums(limit: Int = 50) async throws -> [LibraryAlbum] {
+        let body = contextBody(extra: ["browseId": "FEmusic_liked_albums"])
+        let json = try await post("browse", body: body)
+        return parseLibraryAlbums(json, limit: limit)
     }
 }
 

@@ -3,6 +3,7 @@ import SwiftUI
 /// Home tab — shows trending/featured content and quick-play suggestions.
 struct HomeView: View {
     @EnvironmentObject var player: PlayerManager
+    @Environment(\.openAccount) private var openAccount
     @State private var featuredTracks: [Track] = []
     @State private var isLoading = true
     @State private var errorMessage: String?
@@ -49,6 +50,13 @@ struct HomeView: View {
                 .padding(.bottom, 100)
             }
             .navigationTitle("YouTube Music")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { openAccount.wrappedValue = true } label: {
+                        Image(systemName: "person.crop.circle")
+                    }
+                }
+            }
         }
         .task { await loadFeatured() }
     }
