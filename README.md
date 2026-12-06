@@ -45,6 +45,40 @@ YTMusicClient/
 └── scripts/                        # Python validation scripts (dev only)
 ```
 
+## How to get an `.ipa` file
+
+You need a Mac with Xcode **or** use the included GitHub Actions workflow (no Mac needed).
+
+### Option A — GitHub Actions (recommended, no Mac required)
+1. Create a new repository on [github.com](https://github.com/new) (e.g. `YTMusicClient`) and push this project to it:
+   ```bash
+   cd YTMusicClient
+   git remote add origin https://github.com/<your-username>/YTMusicClient.git
+   git push -u origin main
+   ```
+2. Open the repo on GitHub → **Actions** tab → the `Build IPA` workflow runs automatically (or click **Run workflow**).
+3. When it finishes, open the run → scroll to **Artifacts** → download `YTMusicClient-ipa` (contains `YTMusicClient.ipa`).
+4. Install on your iPhone via AltStore / Sideloadly / a tool that sideloads unsigned apps, or re-sign with your own Apple Developer certificate.
+
+> The CI build is **unsigned** (no Apple certificates needed) so it works out of the box. To get a signed `.ipa` for direct device install, add your signing certificate + provisioning profile as GitHub secrets and switch the workflow to use them — see "Signing" below.
+
+### Option B — Build on a Mac with Xcode (signed)
+1. Install [Xcode](https://developer.apple.com/xcode/) and `brew install xcodegen`.
+2. ```bash
+   cd YTMusicClient
+   xcodegen generate
+   open YTMusicClient.xcodeproj
+   ```
+3. In Xcode: select the **YTMusicClient** scheme → `Product → Archive`.
+4. Organizer window → **Distribute App** → choose Ad Hoc / Development (needs your Apple ID) → export produces a signed `.ipa`.
+
+### Signing for device install (optional, Option A upgrade)
+To make the CI-built `.ipa` directly installable on your iPhone, add these as GitHub repository secrets:
+- `CERTIFICATE_P12` — base64 of your distribution certificate (`base64 -i cert.p12 | pbcopy`)
+- `CERTIFICATE_PASSWORD` — the password for that .p12
+- `PROVISIONING_PROFILE` — base64 of your provisioning profile
+Then in `build-ipa.yml`, replace the unsigned build step with a signed one (e.g. using `xcodebuild -exportArchive` with an exportOptions.plist) and set `CODE_SIGN_IDENTITY` / `PROVISIONING_PROFILE_SPECIFIER` accordingly.
+
 ## How to build on a Mac
 
 You need **Xcode** and **[XcodeGen](https://github.com/yonaskolb/XcodeGen)** installed.
