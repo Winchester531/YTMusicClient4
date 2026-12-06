@@ -42,7 +42,7 @@ extension YTMusicAPI {
         return nil
     }
 
-    private func findThumbnailArray(in node: Any) -> [[String: Any]]? {
+    func findThumbnailArray(in node: Any) -> [[String: Any]]? {
         if let dict = node as? [String: Any] {
             if let thumbs = dict["thumbnails"] as? [[String: Any]], !thumbs.isEmpty { return thumbs }
             for (_, v) in dict {

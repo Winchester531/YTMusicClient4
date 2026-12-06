@@ -10,7 +10,7 @@ struct SearchView: View {
     @FocusState private var searchFocused: Bool
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             VStack(spacing: 0) {
                 // Search bar
                 HStack {
@@ -81,7 +81,6 @@ struct SearchView: View {
                 }
             }
             .navigationTitle("Search")
-            .toolbarBackground(.visible, for: .navigationBar)
         }
         .onChange(of: query) { newValue in
             // Debounce search after 0.5s of no typing.

@@ -7,7 +7,7 @@ struct LibraryView: View {
     @State private var isLoading = true
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             Group {
                 if isLoading {
                     ProgressView().scaleEffect(1.5)
@@ -37,7 +37,6 @@ struct LibraryView: View {
                 }
             }
             .navigationTitle("Library")
-            .toolbarBackground(.visible, for: .navigationBar)
         }
         .task { await refresh() }
     }

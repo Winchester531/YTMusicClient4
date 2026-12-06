@@ -11,7 +11,7 @@ struct HomeView: View {
     let seedQueries = ["lofi hip hop radio", "chill beats", "pop hits"]
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     Text("Home")
@@ -49,7 +49,6 @@ struct HomeView: View {
                 .padding(.bottom, 100)
             }
             .navigationTitle("YouTube Music")
-            .toolbarBackground(.visible, for: .navigationBar)
         }
         .task { await loadFeatured() }
     }

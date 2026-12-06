@@ -79,7 +79,7 @@ extension YTMusicAPI {
 
         var subtitle = ""
         if flexColumns.count > 1,
-           let col1 = flexColumns[1] as? [String: Any],
+           let col1 = flexColumns[1],
            let renderer = col1["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any],
            let text = renderer["text"] as? [String: Any],
            let runs = text["runs"] as? [[String: Any]] {

@@ -70,7 +70,7 @@ final class DownloadManager {
         }
 
         // Download with progress tracking via URLSession data task (iOS 15 compatible).
-        let (localURL, _) = try await downloadWithProgress(from: url, to: destURL, progress: progress)
+        let (_, _) = try await downloadWithProgress(from: url, to: destURL, progress: progress)
 
         var library = loadLibrary()
         if !library.contains(where: { $0.videoId == track.videoId }) {

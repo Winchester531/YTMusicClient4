@@ -120,8 +120,10 @@ final class PlayerManager: ObservableObject {
             player?.removeTimeObserver(token)
             timeObserverToken = nil
         }
-        endObserver?.invalidate()
-        endObserver = nil
+        if let observer = endObserver {
+            NotificationCenter.default.removeObserver(observer)
+            endObserver = nil
+        }
         player?.pause()
         player = nil
 
@@ -148,7 +150,8 @@ final class PlayerManager: ObservableObject {
         Task { @MainActor [weak self] in
             var attempts = 0
             while attempts < 20 {
-                if let d = item.duration.seconds, d > 0 && !d.isNaN {
+                let d = item.duration.seconds
+                if d > 0 && !d.isNaN {
                     self?.duration = d
                     return
                 }
@@ -162,7 +165,7 @@ final class PlayerManager: ObservableObject {
     }
 
     private func updateProgress(time: CMTime) {
-        guard let player = player, duration > 0 else { return }
+        guard player != nil, duration > 0 else { return }
         let current = time.seconds
         if current.isFinite && duration > 0 {
             progress = max(0, min(1, current / duration))
