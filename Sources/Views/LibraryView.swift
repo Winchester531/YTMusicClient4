@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Library tab â€” shows the user's YouTube Music library (liked songs + albums) and downloaded tracks.
+/// Library tab - shows the user's YouTube Music library (liked songs + albums) and downloaded tracks.
 struct LibraryView: View {
     @EnvironmentObject var player: PlayerManager
     @EnvironmentObject var auth: AuthManager
@@ -68,7 +68,6 @@ struct LibraryView: View {
                             }
                         }
                     }
-
                     // Downloaded tracks section (always available, offline playback).
                     librarySectionHeader(title: "Downloaded (\(downloads.count))", icon: "arrow.down.circle")
                     if isLoadingDownloads {
@@ -101,6 +100,7 @@ struct LibraryView: View {
         }
         .padding(.horizontal, 16)
     }
+
     // MARK: - Data loading
 
     private func refresh() async {
@@ -119,13 +119,13 @@ struct LibraryView: View {
         do {
             likedSongs = try await api.getLikedSongs(limit: 50)
         } catch {
-            // Non-fatal — albums may still load.
+            // Non-fatal - albums may still load.
             libraryError = "Could not load liked songs. Check your connection and sign in again if needed."
         }
         do {
             albums = try await api.getLibraryAlbums(limit: 50)
         } catch {
-            // Non-fatal — keep whatever loaded.
+            // Non-fatal - keep whatever loaded.
         }
         isLoadingLibrary = false
     }
