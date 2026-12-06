@@ -1,0 +1,42 @@
+# XcodeGen project configuration for the YouTube Music iOS client.
+# Generate the .xcodeproj on a Mac with:  xcodegen generate
+# Then open YTMusicClient.xcodeproj in Xcode and build/run.
+name: YTMusicClient
+
+options:
+  bundleIdPrefix: com.ytmusicclient
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+
+targets:
+  YTMusicClient:
+    type: application
+    platform: iOS
+    sources:
+      - Sources/**/*.swift
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: YouTube Music
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        UIBackgroundModes: []
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ytmusicclient.app
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.9"
+        IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+        INFOPLIST_FILE: Sources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        ENABLE_PREVIEWS: YES

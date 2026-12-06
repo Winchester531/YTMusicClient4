@@ -1,0 +1,12 @@
+# Xcode / build artifacts
+build/
+*.ipa
+*.xcarchive
+DerivedData/
+.DS_Store
+
+# Generated project (regenerate with xcodegen)
+YTMusicClient.xcodeproj/
+
+# Python dev scripts output
+scripts/*.log

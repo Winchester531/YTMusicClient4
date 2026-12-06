@@ -1,0 +1,143 @@
+import Foundation
+
+/// Errors thrown by the YouTube Music API layer.
+enum YTMusicError: LocalizedError {
+    case network(String)
+    case invalidResponse(String)
+    case loginRequired
+    case noStreamsAvailable
+    case decodingFailed(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .network(let msg): return "Network error: \(msg)"
+        case .invalidResponse(let msg): return "Invalid response: \(msg)"
+        case .loginRequired: return "YouTube requires sign-in to play this track. Try again later or check your connection."
+        case .noStreamsAvailable: return "No audio stream available for this track."
+        case .decodingFailed(let msg): return "Could not parse response: \(msg)"
+        }
+    }
+}
+
+/// A minimal, dependency-free client for the YouTube Music Innertube API.
+final class YTMusicAPI {
+    static let shared = YTMusicAPI()
+
+    private init() {}
+
+    // MARK: - Configuration
+
+    private let clientName = "WEB_REMIX"
+    private var clientVersion: String {
+        let now = Date()
+        let f = DateFormatter()
+        f.dateFormat = "yyyyMMdd"
+        return "1.\(f.string(from: now)).01.00"
+    }
+
+    private var baseHeaders: [String: String] {
+        [
+            "Content-Type": "application/json",
+            "User-Agent": (
+                "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) " +
+                "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+            ),
+            "Origin": "https://music.youtube.com",
+        ]
+    }
+
+    private func contextBody(extra: [String: Any] = [:]) -> [String: Any] {
+        var body: [String: Any] = [
+            "context": [
+                "client": [
+                    "clientName": clientName,
+                    "clientVersion": clientVersion,
+                    "hl": "en",
+                    "gl": "US",
+                ] as [String: Any],
+                "user": [:] as [String: Any],
+            ] as [String: Any],
+        ]
+        for (k, v) in extra { body[k] = v }
+        return body
+    }
+
+    // MARK: - Low-level request helper
+
+    private func post(_ endpoint: String, body: [String: Any]) async throws -> [String: Any] {
+        let url = URL(string: "https://music.youtube.com/youtubei/v1/\(endpoint)?prettyPrint=false")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        for (k, v) in baseHeaders { request.setValue(v, forHTTPHeaderField: k) }
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        request.timeoutInterval = 30
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else {
+            throw YTMusicError.network("No HTTP response")
+        }
+        guard (200...299).contains(http.statusCode) else {
+            throw YTMusicError.network("HTTP \(http.statusCode)")
+        }
+        let json = try JSONSerialization.jsonObject(with: data, options: []) as? [String: Any] ?? [:]
+        return json
+    }
+
+    // MARK: - Search
+
+    /// Search YouTube Music and return parsed results (songs/videos first).
+    func search(query: String, limit: Int = 20) async throws -> [SearchResult] {
+        let body = contextBody(extra: ["query": query])
+        let json = try await post("search", body: body)
+        return parseSearchResults(json, limit: limit)
+    }
+
+    // MARK: - Watch playlist (queue + metadata for a track)
+
+    /// Get the watch-playlist (the queue shown when you press play on a track).
+    func getWatchPlaylist(videoId: String, limit: Int = 25) async throws -> [Track] {
+        let body = contextBody(extra: [
+            "videoId": videoId,
+            "enablePersistentPlaylistPanel": true,
+            "isAudioOnly": true,
+            "tunerSettingValue": "AUTOMIX_SETTING_NORMAL",
+        ])
+        let json = try await post("next", body: body)
+        return parseWatchPlaylistTracks(json, limit: limit)
+    }
+
+    // MARK: - Streaming (player endpoint)
+
+    /// Fetch the best audio stream URL for a track. Returns nil if YouTube requires sign-in.
+    func getStreamURL(videoId: String) async throws -> URL? {
+        let body = contextBody(extra: ["videoId": videoId])
+        let json = try await post("player", body: body)
+
+        if let status = (json["playabilityStatus"] as? [String: Any])?["status"] as? String {
+            if status != "OK" && status != "UNPLAYABLE_IN_EMBED" {
+                throw YTMusicError.loginRequired
+            }
+        }
+
+        guard let streaming = json["streamingData"] as? [String: Any] else { return nil }
+        let formats = (streaming["adaptiveFormats"] as? [[String: Any]]) ?? []
+        var best: (url: String, bitrate: Int)? = nil
+        for fmt in formats {
+            let mime = (fmt["mimeType"] as? String) ?? ""
+            guard mime.hasPrefix("audio/") else { continue }
+            guard let urlStr = fmt["url"] as? String, !urlStr.isEmpty else { continue }
+            let bitrate = (fmt["bitrate"] as? Int) ?? 0
+            if best == nil || bitrate > best!.bitrate {
+                best = (url: urlStr, bitrate: bitrate)
+            }
+        }
+        if let b = best { return URL(string: b.url) }
+        for key in ["hlsManifestUrl", "dashManifestUrl"] {
+            if let urlStr = streaming[key] as? String, !urlStr.isEmpty {
+                return URL(string: urlStr)
+            }
+        }
+        return nil
+    }
+}
+
