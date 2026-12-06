@@ -16,14 +16,27 @@ jobs:
         run: |
           brew install xcodegen
 
+      - name: Locate project root (dir containing project.yml)
+        id: locate
+        run: |
+          SPEC_DIR=$(dirname "$(find . -name 'project.yml' -not -path '*/node_modules/*' | head -1)")
+          if [ -z "$SPEC_DIR" ] || [ ! -f "$SPEC_DIR/project.yml" ]; then
+            echo "Could not find project.yml in the repository" >&2
+            exit 1
+          fi
+          # SPEC_DIR is a relative path like '.' or 'YTMusicClient' — usable directly with cd.
+          echo "spec_dir=$SPEC_DIR" >> "$GITHUB_OUTPUT"
+          echo "Using spec dir: $SPEC_DIR"
+
       - name: Generate project
-        run: xcodegen generate
+        run: |
+          cd "${{ steps.locate.outputs.spec_dir }}" && xcodegen generate
 
       - name: Build (Release, unsigned)
         # Unsigned build so it works without Apple Developer certificates.
         # The resulting .ipa can be re-signed or sideloaded with tools like AltStore/Sideloadly.
         run: |
-          xcodebuild \
+          cd "${{ steps.locate.outputs.spec_dir }}" && xcodebuild \
             -project YTMusicClient.xcodeproj \
             -scheme YTMusicClient \
             -configuration Release \
@@ -34,6 +47,7 @@ jobs:
       - name: Package .ipa
         run: |
           set -e
+          cd "${{ steps.locate.outputs.spec_dir }}"
           APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -name 'YTMusicClient.app' -type d | head -1)
           if [ -z "$APP_PATH" ]; then
             echo "Could not find built .app" >&2
@@ -48,5 +62,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: YTMusicClient-ipa
-          path: YTMusicClient.ipa
+          path: ${{ steps.locate.outputs.spec_dir }}/YTMusicClient.ipa
           retention-days: 30
