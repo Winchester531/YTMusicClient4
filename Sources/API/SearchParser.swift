@@ -78,12 +78,13 @@ extension YTMusicAPI {
         }
 
         var subtitle = ""
-        if flexColumns.count > 1,
-           let col1 = flexColumns[1],
-           let renderer = col1["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any],
-           let text = renderer["text"] as? [String: Any],
-           let runs = text["runs"] as? [[String: Any]] {
-            subtitle = runs.compactMap { $0["text"] as? String }.joined()
+        if flexColumns.count > 1 {
+            let col1 = flexColumns[1]
+            if let renderer = col1["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any],
+               let text = renderer["text"] as? [String: Any],
+               let runs = text["runs"] as? [[String: Any]] {
+                subtitle = runs.compactMap { $0["text"] as? String }.joined()
+            }
         }
 
         let videoId = findVideoId(in: item)

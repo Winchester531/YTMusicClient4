@@ -50,16 +50,17 @@ extension YTMusicAPI {
         }
 
         var artists: [Artist] = []
-        if flexColumns.count > 1,
-           let col1 = flexColumns[1],
-           let renderer = col1["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any],
-           let text = renderer["text"] as? [String: Any],
-           let runs = text["runs"] as? [[String: Any]] {
-            for run in runs {
-                if let nav = run["navigationEndpoint"] as? [String: Any],
-                   let browse = nav["browseEndpoint"] as? [String: Any],
-                   let name = run["text"] as? String {
-                    artists.append(Artist(name: name, id: browse["browseId"] as? String))
+        if flexColumns.count > 1 {
+            let col1 = flexColumns[1]
+            if let renderer = col1["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any],
+               let text = renderer["text"] as? [String: Any],
+               let runs = text["runs"] as? [[String: Any]] {
+                for run in runs {
+                    if let nav = run["navigationEndpoint"] as? [String: Any],
+                       let browse = nav["browseEndpoint"] as? [String: Any],
+                       let name = run["text"] as? String {
+                        artists.append(Artist(name: name, id: browse["browseId"] as? String))
+                    }
                 }
             }
         }
