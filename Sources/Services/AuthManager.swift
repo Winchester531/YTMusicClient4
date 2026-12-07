@@ -1,11 +1,10 @@
-import Foundation
+﻿import Foundation
 import Security
 
 /// Manages YouTube Music authentication state.
 ///
 /// The user pastes their `__Secure-3PAPISID` cookie (or a full cookie header) once;
 /// it is stored in the Keychain and reused for every API request so that tracks can be played.
-@MainActor
 final class AuthManager: ObservableObject {
     static let shared = AuthManager()
 
@@ -195,8 +194,13 @@ enum SHA1 {
             h0 = h0 &+ a; h1 = h1 &+ b; h2 = h2 &+ c; h3 = h3 &+ d; h4 = h4 &+ e
         }
 
-        let digest = [h0, h1, h2, h3, h4].flatMap { word -> [UInt8] in
-            [UInt8((word >> 24) & 0xff), UInt8((word >> 16) & 0xff), UInt8((word >> 8) & 0xff), UInt8(word & 0xff)]
+        let words = [h0, h1, h2, h3, h4]
+        var digest: [UInt8] = []
+        for word in words {
+            digest.append(UInt8((word >> 24) & 0xff))
+            digest.append(UInt8((word >> 16) & 0xff))
+            digest.append(UInt8((word >> 8) & 0xff))
+            digest.append(UInt8(word & 0xff))
         }
         return digest.map { String(format: "%02x", $0) }.joined()
     }

@@ -9,7 +9,14 @@ final class DownloadManager {
     // MARK: - Paths
 
     /// The directory where downloaded audio files live.
+    /// Uses the user-chosen folder from AppSettings if set; otherwise Documents/Downloads.
+    /// Does NOT start security scope — callers are responsible for `startAccessingSecurityScopedResource`/`stopAccessingSecurityScopedResource`.
     var downloadsDirectory: URL {
+        let settings = AppSettings.shared
+        if let customURL = settings.resolveDownloadFolder() {
+            try? FileManager.default.createDirectory(at: customURL, withIntermediateDirectories: true)
+            return customURL
+        }
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let dir = docs.appendingPathComponent("Downloads", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -21,20 +28,36 @@ final class DownloadManager {
         downloadsDirectory.appendingPathComponent("library.json")
     }
 
+    // MARK: - Security scope helper
+
+    /// Hold security scope on the downloads directory (if it's a bookmarked custom folder) for the duration of `body`.
+    private func withDownloadScope<T>(_ body: () throws -> T) rethrows -> T {
+        let dir = downloadsDirectory
+        // Only start/stop scope if this is a security-scoped (bookmarked) folder; Documents paths don't need it.
+        let needsScope = AppSettings.shared.resolveDownloadFolder() != nil
+        if needsScope { _ = dir.startAccessingSecurityScopedResource() }
+        defer { if needsScope { dir.stopAccessingSecurityScopedResource() } }
+        return try body()
+    }
+
     // MARK: - Library persistence
 
     func loadLibrary() -> [DownloadedTrack] {
-        guard let data = try? Data(contentsOf: libraryFileURL) else { return [] }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return (try? decoder.decode([DownloadedTrack].self, from: data)) ?? []
+        withDownloadScope {
+            guard let data = try? Data(contentsOf: libraryFileURL) else { return [] }
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            return (try? decoder.decode([DownloadedTrack].self, from: data)) ?? []
+        }
     }
 
     func saveLibrary(_ tracks: [DownloadedTrack]) {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        if let data = try? encoder.encode(tracks) {
-            try? data.write(to: libraryFileURL, options: .atomic)
+        withDownloadScope {
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            if let data = try? encoder.encode(tracks) {
+                try? data.write(to: libraryFileURL, options: .atomic)
+            }
         }
     }
 
@@ -57,7 +80,7 @@ final class DownloadManager {
         let destURL = downloadsDirectory.appendingPathComponent(fileName)
 
         // If already downloaded, just return the existing entry.
-        if FileManager.default.fileExists(atPath: destURL.path) {
+        if withDownloadScope({ FileManager.default.fileExists(atPath: destURL.path) }) {
             var library = loadLibrary()
             if let existing = library.first(where: { $0.videoId == track.videoId }) {
                 return existing
@@ -87,7 +110,7 @@ final class DownloadManager {
         guard let idx = library.firstIndex(where: { $0.videoId == videoId }) else { return }
         let fileName = library[idx].fileName
         let fileURL = downloadsDirectory.appendingPathComponent(fileName)
-        try? FileManager.default.removeItem(at: fileURL)
+        withDownloadScope { try? FileManager.default.removeItem(at: fileURL) }
         library.remove(at: idx)
         saveLibrary(library)
     }
@@ -96,7 +119,7 @@ final class DownloadManager {
     func localFileURL(for videoId: String) -> URL? {
         guard let entry = loadLibrary().first(where: { $0.videoId == videoId }) else { return nil }
         let url = downloadsDirectory.appendingPathComponent(entry.fileName)
-        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+        return withDownloadScope({ FileManager.default.fileExists(atPath: url.path) ? url : nil })
     }
 
     // MARK: - Private helpers
@@ -121,6 +144,11 @@ final class DownloadManager {
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             throw YTMusicError.network("HTTP error downloading stream")
         }
+        // Hold security scope on the destination folder while writing the file.
+        let parent = destURL.deletingLastPathComponent()
+        let needsScope = AppSettings.shared.resolveDownloadFolder() != nil
+        if needsScope { _ = parent.startAccessingSecurityScopedResource() }
+        defer { if needsScope { parent.stopAccessingSecurityScopedResource() } }
         try data.write(to: destURL, options: .atomic)
         progress?(1.0)
         return (destURL, Int64(data.count))

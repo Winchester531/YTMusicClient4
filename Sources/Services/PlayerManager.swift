@@ -1,6 +1,7 @@
 import Foundation
 import AVFoundation
 import Combine
+import UIKit
 
 /// Manages playback of tracks (remote streams or local downloaded files) with a queue.
 @MainActor
@@ -23,8 +24,13 @@ final class PlayerManager: ObservableObject {
     private var timeObserverToken: Any?
     private var endObserver: NSObjectProtocol?
     private let downloadManager = DownloadManager.shared
+    private let localScanner = LocalLibraryScanner.shared
+    private var backgroundObserver: NSObjectProtocol?
 
-    private init() {}
+    private init() {
+        configureAudioSession()
+        observeAppLifecycle()
+    }
 
     // MARK: - Queue management
 
@@ -93,7 +99,12 @@ final class PlayerManager: ObservableObject {
     }
 
     private func loadAndPlay(track: Track) async {
-        // Prefer local downloaded file if available (offline playback).
+        // 1. Local file from a user-selected folder (scanned local tracks).
+        if let localURL = localScanner.url(for: track.videoId) {
+            await startPlayer(url: localURL, isLocal: true)
+            return
+        }
+        // 2. Local downloaded file (offline playback).
         if let localURL = downloadManager.localFileURL(for: track.videoId) {
             await startPlayer(url: localURL, isLocal: true)
             return
@@ -114,6 +125,8 @@ final class PlayerManager: ObservableObject {
         }
     }
 
+    private var activeLocalScopeURL: URL?
+
     private func startPlayer(url: URL, isLocal: Bool) async {
         // Stop any existing player and observer.
         if let token = timeObserverToken {
@@ -124,8 +137,19 @@ final class PlayerManager: ObservableObject {
             NotificationCenter.default.removeObserver(observer)
             endObserver = nil
         }
+        // Release the previous local file's security scope (if any) before starting a new one.
+        if let prevURL = activeLocalScopeURL {
+            prevURL.stopAccessingSecurityScopedResource()
+            activeLocalScopeURL = nil
+        }
         player?.pause()
         player = nil
+
+        // Hold security scope for local files while the player reads them.
+        if isLocal {
+            _ = url.startAccessingSecurityScopedResource()
+            activeLocalScopeURL = url
+        }
 
         let item = AVPlayerItem(url: url)
         let newPlayer = AVPlayer(playerItem: item)
@@ -160,6 +184,7 @@ final class PlayerManager: ObservableObject {
             }
         }
 
+        configureAudioSession()
         newPlayer.play()
         isPlaying = true
     }
@@ -173,12 +198,50 @@ final class PlayerManager: ObservableObject {
     }
 
     private func handleTrackEnded() {
-        // Auto-advance to next track in queue.
-        if currentIndex < queue.count - 1 {
+        let settings = AppSettings.shared
+        // Auto-advance to next track in queue (if enabled).
+        if settings.autoplayEnabled && currentIndex < queue.count - 1 {
             next()
         } else {
             isPlaying = false
             progress = 0
+        }
+    }
+
+    // MARK: - Audio session & background playback
+
+    /// Configure the audio session for playback (background-capable). Safe to call repeatedly.
+    private func configureAudioSession() {
+        do {
+            try AVAudioSession.sharedInstance().setCategory(
+                .playback,
+                mode: .default,
+                options: [.mixWithOthers]
+            )
+            // Activate the session so audio can play in background (when enabled) or foreground.
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch { /* ignore */ }
+    }
+
+    /// Observe app lifecycle: pause when backgrounded if background playback is disabled.
+    private func observeAppLifecycle() {
+        let center = NotificationCenter.default
+        // Remove any existing observer first (defensive).
+        if let token = backgroundObserver { center.removeObserver(token) }
+        backgroundObserver = center.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.handleAppDidEnterBackground() }
+        }
+    }
+
+    private func handleAppDidEnterBackground() {
+        let settings = AppSettings.shared
+        if !settings.backgroundPlaybackEnabled && isPlaying {
+            player?.pause()
+            isPlaying = false
         }
     }
 }

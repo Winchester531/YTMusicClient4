@@ -1,4 +1,4 @@
-import Foundation
+﻿import Foundation
 
 /// Helpers to parse the user's YouTube Music library (liked songs + albums).
 extension YTMusicAPI {
@@ -46,7 +46,7 @@ extension YTMusicAPI {
         guard !title.isEmpty else { return nil }
 
         var subtitle = ""
-        if flexColumns.count > 1, let col1 = flexColumns[1] as? [String: Any],
+        if flexColumns.count > 1, let col1 = flexColumns[1],
            let renderer = col1["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any],
            let text = renderer["text"] as? [String: Any] {
             subtitle = (text["runs"] as? [[String: Any]])?.compactMap { $0["text"] as? String }.joined() ?? ""
@@ -200,7 +200,7 @@ extension YTMusicAPI {
         guard let id = browseId else { return nil }
 
         var subtitle: String? = nil
-        if flexColumns.count > 1, let col1 = flexColumns[1] as? [String: Any],
+        if flexColumns.count > 1, let col1 = flexColumns[1],
            let renderer = col1["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any],
            let text = renderer["text"] as? [String: Any] {
             let s = (text["runs"] as? [[String: Any]])?.compactMap { $0["text"] as? String }.joined() ?? ""

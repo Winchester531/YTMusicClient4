@@ -4,11 +4,14 @@ import SwiftUI
 struct LibraryView: View {
     @EnvironmentObject var player: PlayerManager
     @EnvironmentObject var auth: AuthManager
+    @EnvironmentObject var settings: AppSettings
     @Environment(\.openAccount) private var openAccount
+    @Environment(\.openSettings) private var openSettings
 
     @State private var downloads: [DownloadedTrack] = []
     @State private var likedSongs: [Track] = []
     @State private var albums: [LibraryAlbum] = []
+    @State private var localTracks: [Track] = []
     @State private var isLoadingDownloads = true
     @State private var isLoadingLibrary = false
     @State private var libraryError: String?
@@ -81,13 +84,33 @@ struct LibraryView: View {
                         ForEach(downloads) { entry in DownloadedTrackRow(entry: entry) }
                             .onDelete(perform: deleteEntries)
                     }
+
+                    // Local files section (tracks from user-selected folders).
+                    if !localTracks.isEmpty {
+                        librarySectionHeader(title: "Local Files (\(localTracks.count))", icon: "folder.fill")
+                        ForEach(localTracks) { track in TrackRowView(track: track, showDownloadButton: false) }
+                    } else if !settings.localFoldersBookmarks.isEmpty {
+                        librarySectionHeader(title: "Local Files (0)", icon: "folder.fill")
+                        Text("No audio files found in the selected folders.")
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                            .padding(24)
+                    }
                 }
                 .padding(.bottom, 100)
             }
             .navigationTitle("Library")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { openSettings.wrappedValue = true } label: {
+                        Image(systemName: "gearshape")
+                    }
+                }
+            }
         }
         .task { await refresh() }
         .onChange(of: auth.isLoggedIn) { _ in Task { await loadLibrary() } }
+        .onChange(of: settings.localFoldersBookmarks) { _ in Task { await scanLocalFiles() } }
     }
 
     // MARK: - Section header helper
@@ -109,6 +132,11 @@ struct LibraryView: View {
             .sorted { $0.downloadedAt > $1.downloadedAt }
         isLoadingDownloads = false
         await loadLibrary()
+        await scanLocalFiles()
+    }
+
+    private func scanLocalFiles() async {
+        localTracks = await LocalLibraryScanner.shared.scan()
     }
 
     private func loadLibrary() async {

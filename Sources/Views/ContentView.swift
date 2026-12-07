@@ -4,9 +4,11 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject var player: PlayerManager
     @EnvironmentObject var auth: AuthManager
+    @EnvironmentObject var settings: AppSettings
     @State private var selectedTab = 0
     @State private var showPlayer = false
     @State private var showAccount = false
+    @State private var showSettings = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -40,8 +42,13 @@ struct ContentView: View {
             AccountView()
                 .environmentObject(auth)
         }
+        .sheet(isPresented: $showSettings) {
+            SettingsView()
+                .environmentObject(settings)
+        }
         // Expose the account sheet trigger to child views via a simple environment value.
         .environment(\.openAccount, Binding<Bool>(get: { showAccount }, set: { showAccount = $0 }))
+        .environment(\.openSettings, Binding<Bool>(get: { showSettings }, set: { showSettings = $0 }))
     }
 }
 
@@ -55,5 +62,18 @@ extension EnvironmentValues {
     var openAccount: Binding<Bool> {
         get { self[OpenAccountKey.self] }
         set { self[OpenAccountKey.self] = newValue }
+    }
+}
+
+// MARK: - Environment key for opening the settings sheet from any view
+
+private struct OpenSettingsKey: EnvironmentKey {
+    static let defaultValue = Binding<Bool>(get: { false }, set: { _ in })
+}
+
+extension EnvironmentValues {
+    var openSettings: Binding<Bool> {
+        get { self[OpenSettingsKey.self] }
+        set { self[OpenSettingsKey.self] = newValue }
     }
 }

@@ -9,6 +9,12 @@ struct TrackRowView: View {
     @State private var isDownloading = false
     @State private var downloadProgress: Double = 0
 
+    /// The shareable URL for this track (YouTube Music link), or nil for local files.
+    private var shareURL: URL? {
+        guard !track.videoId.hasPrefix("local-") else { return nil }
+        return URL(string: "https://music.youtube.com/watch?v=\(track.videoId)")
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             // Tap area (thumbnail + text) — plays the track.
@@ -39,6 +45,15 @@ struct TrackRowView: View {
                 }
             }
             .buttonStyle(.plain)
+
+            // Share button (only for YouTube tracks with a link).
+            if let url = shareURL {
+                ShareLink(item: url, preview: SharePreview(track.title, image: Image(systemName: "music.note"))) {
+                    Image(systemName: "square.and.arrow.up")
+                        .foregroundColor(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
 
             if showDownloadButton {
                 downloadButton

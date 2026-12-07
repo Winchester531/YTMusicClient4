@@ -4,6 +4,7 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject var player: PlayerManager
     @Environment(\.openAccount) private var openAccount
+    @Environment(\.openSettings) private var openSettings
     @State private var featuredTracks: [Track] = []
     @State private var isLoading = true
     @State private var errorMessage: String?
@@ -51,6 +52,11 @@ struct HomeView: View {
             }
             .navigationTitle("YouTube Music")
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { openSettings.wrappedValue = true } label: {
+                        Image(systemName: "gearshape")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { openAccount.wrappedValue = true } label: {
                         Image(systemName: "person.crop.circle")
