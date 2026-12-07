@@ -1,10 +1,12 @@
 ﻿import Foundation
 import Security
+import WebKit
 
 /// Manages YouTube Music authentication state.
 ///
-/// The user pastes their `__Secure-3PAPISID` cookie (or a full cookie header) once;
-/// it is stored in the Keychain and reused for every API request so that tracks can be played.
+/// Sign-in happens either by signing in with Google on music.youtube.com inside the app's
+/// web window (cookies are picked up automatically) or by pasting a `__Secure-3PAPISID` cookie.
+/// The session is stored in the Keychain and reused for every API request so that tracks can be played.
 final class AuthManager: ObservableObject {
     static let shared = AuthManager()
 
@@ -40,6 +42,8 @@ final class AuthManager: ObservableObject {
         deleteFromKeychain()
         cookieString = nil
         isLoggedIn = false
+        // Clear the in-app web view session too (cookies/cache) so a fresh Google window starts clean.
+        WKWebsiteDataStore.default().removeData(ofTypes: .all, modifiedSince: Date(timeIntervalSince1970: 0)) { }
     }
 
     // MARK: - Headers
@@ -67,11 +71,14 @@ final class AuthManager: ObservableObject {
         }
         for part in trimmed.split(separator: ";") {
             let kv = part.trimmingCharacters(in: .whitespacesAndNewlines)
-            if kv.hasPrefix("__Secure-3PAPISID=") {
-                var value = String(kv.dropFirst("__Secure-3PAPISID=".count))
-                // Strip surrounding quotes (ytmusicapi does .replace('\"', \"\")).
-                value = value.replacingOccurrences(of: "\"", with: "")
-                return value.isEmpty ? nil : value
+            // Try the most specific prefix first (__Secure-3PAPISID before SAPISID).
+            for prefix in ["__Secure-3PAPISID=", "__Host-3PAPISID=", "SAPISID="] {
+                if kv.hasPrefix(prefix) {
+                    var value = String(kv.dropFirst(prefix.count))
+                    // Strip surrounding quotes (ytmusicapi does .replace('\"', \"\")).
+                    value = value.replacingOccurrences(of: "\"", with: "")
+                    return value.isEmpty ? nil : value
+                }
             }
         }
         // Fallback: if the string looks like a raw sapisid (no key=value structure), use it as-is.

@@ -58,7 +58,16 @@ struct LibraryView: View {
                             .padding(24)
                         } else {
                             if !likedSongs.isEmpty {
-                                librarySectionHeader(title: "Liked Songs (\(likedSongs.count))", icon: "heart.fill")
+                                NavigationLink(destination: LikedSongsAlbumView()) {
+                                    HStack(spacing: 8) {
+                                        Image(systemName: "heart.fill").foregroundColor(.accentColor)
+                                        Text("Liked Songs (\(likedSongs.count))").font(.headline)
+                                        Spacer()
+                                        Image(systemName: "chevron.right").foregroundColor(.secondary)
+                                    }
+                                    .padding(.horizontal, 16)
+                                }
+                                .buttonStyle(.plain)
                                 ForEach(likedSongs) { track in TrackRowView(track: track) }
                             }
                             if !playlists.isEmpty {

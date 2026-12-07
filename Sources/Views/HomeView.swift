@@ -3,6 +3,7 @@ import SwiftUI
 /// Home tab — shows trending/featured content and quick-play suggestions.
 struct HomeView: View {
     @EnvironmentObject var player: PlayerManager
+    @EnvironmentObject var auth: AuthManager
     @Environment(\.openAccount) private var openAccount
     @Environment(\.openSettings) private var openSettings
     @State private var featuredTracks: [Track] = []
@@ -21,6 +22,36 @@ struct HomeView: View {
                         .bold()
                         .padding(.horizontal, 16)
                         .padding(.top, 8)
+
+                    // Quick access to the Liked Songs album (signed in only).
+                    if auth.isLoggedIn {
+                        NavigationLink(destination: LikedSongsAlbumView()) {
+                            HStack(spacing: 12) {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 10)
+                                        .fill(LinearGradient(colors: [Color(red: 0.95, green: 0.35, blue: 0.45), Color(red: 0.75, green: 0.15, blue: 0.55)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                        .frame(width: 52, height: 52)
+                                    Image(systemName: "heart.fill")
+                                        .font(.title3)
+                                        .foregroundColor(.white)
+                                }
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Liked Songs")
+                                        .font(.headline)
+                                    Text("Your liked tracks on YouTube Music")
+                                        .font(.subheadline)
+                                        .foregroundColor(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .foregroundColor(.secondary)
+                            }
+                            .padding()
+                            .background(RoundedRectangle(cornerRadius: 12).fill(Color(.systemGray6)))
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, 16)
+                    }
 
                     if isLoading {
                         ProgressView()
@@ -50,7 +81,7 @@ struct HomeView: View {
                 }
                 .padding(.bottom, 100)
             }
-            .navigationTitle("YouTube Music")
+            .navigationTitle("AYTM")
             .navigationBarItems(trailing: HStack(spacing: 16) {
                 Button { openSettings.wrappedValue = true } label: {
                     Image(systemName: "gearshape")

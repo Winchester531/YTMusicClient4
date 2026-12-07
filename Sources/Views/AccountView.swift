@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Account sheet — lets the user sign in with their YouTube Music cookie.
+/// Account sheet — lets the user sign in with their Google account via YouTube Music (web) or a cookie.
 struct AccountView: View {
     @EnvironmentObject var auth: AuthManager
     @Environment(\.dismiss) private var dismiss
@@ -8,6 +8,7 @@ struct AccountView: View {
     @State private var cookieInput = ""
     @State private var errorMessage: String?
     @State private var isSigningIn = false
+    @State private var showWebAuth = false
 
     var body: some View {
         NavigationView {
@@ -40,9 +41,28 @@ struct AccountView: View {
                         .buttonStyle(.borderedProminent)
                         .tint(.red)
                     } else {
-                        // Cookie input
+                        // Primary: sign in with Google via the YouTube Music website (in-app window).
+                        Button {
+                            showWebAuth = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "globe")
+                                Text("Sign in with Google")
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.blue)
+
+                        Text("Opens music.youtube.com in a window — sign in with your Google account there and the app will pick up your session automatically.")
+                            .font(.footnote)
+                            .foregroundColor(.secondary)
+
+                        Divider()
+
+                        // Fallback: paste cookie manually.
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Paste your YouTube Music cookie")
+                            Text("Or paste your YouTube Music cookie")
                                 .font(.headline)
                             Text("Copy the __Secure-3PAPISID value (or full cookie header) from music.youtube.com in your browser, then paste it here. It is stored securely in the Keychain and never leaves this device except to YouTube Music.")
                                 .font(.footnote)
@@ -64,7 +84,7 @@ struct AccountView: View {
                                 signIn()
                             } label: {
                                 HStack {
-                                    if isSigningIn { ProgressView().tint(.white) } else { Text("Sign in") }
+                                    if isSigningIn { ProgressView().tint(.white) } else { Text("Sign in with cookie") }
                                 }
                                 .frame(maxWidth: .infinity)
                             }
@@ -73,11 +93,16 @@ struct AccountView: View {
                         }
                     }
 
-                    // How to get the cookie
+
+                    // How to sign in with Google
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("How to get your cookie")
+                        Text("How to sign in with Google")
                             .font(.headline)
-                        Text("1. Open music.youtube.com in a browser and sign in\n2. Press F12 (or Cmd+Option+I on Mac) → Application/Storage tab\n3. Find __Secure-3PAPISID under Cookies for music.youtube.com\n4. Copy its value and paste it above")
+                        Text("1. Tap “Sign in with Google” above\n2. Sign in with your Google account on music.youtube.com\n3. The app detects the session automatically and signs you in")
+                            .font(.footnote)
+                            .foregroundColor(.secondary)
+                            .lineSpacing(2)
+                        Text("Cookie fallback: open music.youtube.com in a browser, press F12 (or Cmd+Option+I on Mac) → Application/Storage tab → Cookies for music.youtube.com → copy __Secure-3PAPISID and paste it above.")
                             .font(.footnote)
                             .foregroundColor(.secondary)
                             .lineSpacing(2)
@@ -89,6 +114,10 @@ struct AccountView: View {
             }
             .navigationTitle("Account")
             .navigationBarItems(trailing: Button("Done") { dismiss() })
+        }
+        .fullScreenCover(isPresented: $showWebAuth) {
+            YouTubeMusicAuthView()
+                .environmentObject(auth)
         }
     }
 

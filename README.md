@@ -1,4 +1,4 @@
-# YouTube Music — iOS Client (no ads + downloads)
+# AYTM — YouTube Music iOS Client (no ads + downloads)
 
 A native SwiftUI client for **YouTube Music** targeting **iOS 15+**. It plays music from the same unofficial Innertube API used by third-party clients, with **no advertisements** and **offline download support**.
 
@@ -9,11 +9,12 @@ A native SwiftUI client for **YouTube Music** targeting **iOS 15+**. It plays mu
 - 🔍 **Search** — search songs, videos, albums and artists (debounced live search)
 - 🏠 **Home** — trending / featured tracks surfaced from YouTube Music
 - ❤️ **Library** — your liked songs and albums from YouTube Music (requires sign-in)
+- 💿 **Liked Songs album** — a dedicated album view for the tracks you've liked on YouTube Music (play all, tap to play)
+- 🔐 **Sign-in (optional)** — sign in with Google via music.youtube.com in an in-app window (or paste your cookie as fallback)
 - 📥 **Downloads** — save any track's audio stream to the device for offline playback
 - 🎵 **Full player** — artwork, progress slider, transport controls (play/pause/next/previous), auto-advance queue
 - 🚫 **No ads** — no ad SDKs or banners anywhere in the UI; you control every screen
 - 📱 **iOS 15+** — native SwiftUI + AVFoundation, no third-party dependencies
-- 🔐 **Sign-in (optional)** — paste your YouTube Music cookie to unlock reliable playback and your library
 
 ## Project structure
 
@@ -34,13 +35,15 @@ YTMusicClient/
 │   ├── Services/
 │   │   ├── PlayerManager.swift     # AVPlayer playback + queue management
 │   │   ├── DownloadManager.swift   # offline downloads (Documents/Downloads)
-│   │   └── AuthManager.swift       # cookie-based sign-in (Keychain storage)
+│   │   └── AuthManager.swift       # Google/cookie sign-in (Keychain storage)
 │   └── Views/
 │       ├── ContentView.swift       # tab bar + mini player + full-screen cover
 │       ├── HomeView.swift          # trending content + account button
 │       ├── SearchView.swift        # live search
 │       ├── LibraryView.swift       # liked songs/albums (signed in) + downloads
-│       ├── AccountView.swift       # sign-in sheet (cookie paste)
+│       ├── AccountView.swift       # sign-in sheet (Google web window + cookie fallback)
+│       ├── YouTubeMusicAuthView.swift  # in-app window for Google sign-in via music.youtube.com
+│       ├── LikedSongsAlbumView.swift   # album view of liked tracks from YouTube Music
 │       ├── PlayerView.swift        # full-screen now playing
 │       ├── MiniPlayerBar.swift     # mini player above tab bar
 │       ├── TrackRowView.swift      # track row with download button
@@ -116,14 +119,15 @@ You need **Xcode** and **[XcodeGen](https://github.com/yonaskolb/XcodeGen)** ins
 
 ## Signing in (optional, unlocks library + reliable playback)
 
-YouTube Music increasingly requires an authenticated session for full playback and for the user's library. To sign in:
+YouTube Music increasingly requires an authenticated session for full playback and for the user's library. To sign in with Google:
 
-1. Open [music.youtube.com](https://music.youtube.com) in a browser on your computer and sign in to your Google account.
-2. Press **F12** (or Cmd+Option+I on Mac) → go to the **Application / Storage** tab → find **Cookies** for `music.youtube.com`.
-3. Copy the value of `__Secure-3PAPISID` (or paste the full cookie header — the app extracts what it needs).
-4. In the app, tap your profile icon (top right on Home) → **Account** → paste the cookie → **Sign in**.
+1. In the app, tap your profile icon (top right on Home) → **Account**.
+2. Tap **Sign in with Google** — this opens [music.youtube.com](https://music.youtube.com) in an in-app window.
+3. Sign in with your Google account on the site. The app detects the session automatically and signs you in.
 
-The cookie is stored securely in the iOS Keychain and is only sent to `music.youtube.com` — never to any third party. You can sign out at any time from the same sheet.
+Alternatively, paste a cookie manually (fallback): open music.youtube.com in a browser → press **F12** (or Cmd+Option+I on Mac) → Application/Storage tab → Cookies for `music.youtube.com` → copy the value of `__Secure-3PAPISID` (or paste the full cookie header — the app extracts what it needs) → Account → **Sign in with cookie**.
+
+The session is stored securely in the iOS Keychain and is only sent to `music.youtube.com` — never to any third party. You can sign out at any time from the same sheet.
 
 > Signing in unlocks: reliable playback of all tracks, your **Liked Songs** playlist, and your library **Albums** (shown on the Library tab). Without sign-in, search and many tracks still work; some may be blocked by YouTube's bot detection.
 
@@ -131,4 +135,4 @@ The cookie is stored securely in the iOS Keychain and is only sent to `music.you
 
 - This is an unofficial client; YouTube may change its API at any time, which can break parsing. The parsers are written defensively and degrade gracefully.
 - Streaming URLs expire (~6 hours). If a stream fails mid-playback, the app surfaces an error message — re-tap play to retry.
-- Sign-in uses cookie auth (not full OAuth). The `__Secure-3PAPISID` cookie is long-lived but may expire; if sign-in stops working, paste a fresh cookie from your browser.
+- Sign-in uses cookie auth (not full OAuth). The `__Secure-3PAPISID` cookie is long-lived but may expire; if sign-in stops working, sign in again via the Google window or paste a fresh cookie from your browser.
