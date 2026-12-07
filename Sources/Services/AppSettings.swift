@@ -70,7 +70,8 @@ final class AppSettings: ObservableObject {
     func resolveLocalFolders() -> [URL] {
         var results: [URL] = []
         for bookmark in localFoldersBookmarks {
-            if let url = try? URL(resolvingBookmarkData: bookmark, relativeTo: nil) {
+            var isStale = false
+            if let url = try? URL(resolvingBookmarkData: bookmark, relativeTo: nil, bookmarkDataIsStale: &isStale) {
                 results.append(url)
             }
         }
@@ -132,7 +133,8 @@ final class AppSettings: ObservableObject {
         let target = url.standardizedFileURL
         var kept: [Data] = []
         for bookmark in localFoldersBookmarks {
-            if let resolved = try? URL(resolvingBookmarkData: bookmark, relativeTo: nil),
+            var isStale = false
+            if let resolved = try? URL(resolvingBookmarkData: bookmark, relativeTo: nil, bookmarkDataIsStale: &isStale),
                resolved.standardizedFileURL != target {
                 kept.append(bookmark)
             }
