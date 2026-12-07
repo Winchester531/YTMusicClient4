@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Library tab - shows the user's YouTube Music library (liked songs + albums) and downloaded tracks.
+/// Library tab - shows the user's YouTube Music library (liked songs, playlists, artists + albums) and downloaded tracks.
 struct LibraryView: View {
     @EnvironmentObject var player: PlayerManager
     @EnvironmentObject var auth: AuthManager
@@ -11,6 +11,8 @@ struct LibraryView: View {
     @State private var downloads: [DownloadedTrack] = []
     @State private var likedSongs: [Track] = []
     @State private var albums: [LibraryAlbum] = []
+    @State private var playlists: [LibraryPlaylist] = []
+    @State private var artists: [LibraryArtist] = []
     @State private var localTracks: [Track] = []
     @State private var isLoadingDownloads = true
     @State private var isLoadingLibrary = false
@@ -30,7 +32,7 @@ struct LibraryView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("Sign in to see your library")
                                         .font(.headline)
-                                    Text("Liked songs and albums from YouTube Music appear here after sign-in.")
+                                    Text("Liked songs, playlists, artists and albums from YouTube Music appear here after sign-in.")
                                         .font(.subheadline)
                                         .foregroundColor(.secondary)
                                 }
@@ -59,12 +61,20 @@ struct LibraryView: View {
                                 librarySectionHeader(title: "Liked Songs (\(likedSongs.count))", icon: "heart.fill")
                                 ForEach(likedSongs) { track in TrackRowView(track: track) }
                             }
+                            if !playlists.isEmpty {
+                                librarySectionHeader(title: "Playlists (\(playlists.count))", icon: "music.note.list")
+                                ForEach(playlists) { playlist in PlaylistRowView(playlist: playlist) }
+                            }
+                            if !artists.isEmpty {
+                                librarySectionHeader(title: "Artists (\(artists.count))", icon: "person.2.fill")
+                                ForEach(artists) { artist in ArtistRowView(artist: artist) }
+                            }
                             if !albums.isEmpty {
                                 librarySectionHeader(title: "Albums (\(albums.count))", icon: "square.stack.fill")
                                 ForEach(albums) { album in AlbumRowView(album: album) }
                             }
-                            if likedSongs.isEmpty && albums.isEmpty {
-                                Text("Your library is empty. Add songs and albums on YouTube Music to see them here.")
+                            if likedSongs.isEmpty && playlists.isEmpty && artists.isEmpty && albums.isEmpty {
+                                Text("Your library is empty. Add songs, playlists, artists and albums on YouTube Music to see them here.")
                                     .foregroundColor(.secondary)
                                     .multilineTextAlignment(.center)
                                     .padding(24)
@@ -140,16 +150,16 @@ struct LibraryView: View {
         isLoadingLibrary = true
         libraryError = nil
         let api = YTMusicAPI.shared
-        do {
-            likedSongs = try await api.getLikedSongs(limit: 50)
-        } catch {
-            // Non-fatal - albums may still load.
-            libraryError = "Could not load liked songs. Check your connection and sign in again if needed."
-        }
-        do {
-            albums = try await api.getLibraryAlbums(limit: 50)
-        } catch {
-            // Non-fatal - keep whatever loaded.
+
+        // Load each section independently so one failure doesn't block the others.
+        do { likedSongs = try await api.getLikedSongs(limit: 50) } catch { /* non-fatal */ }
+        do { playlists = try await api.getLibraryPlaylists(limit: 50) } catch { /* non-fatal */ }
+        do { artists = try await api.getLibraryArtists(limit: 50) } catch { /* non-fatal */ }
+        do { albums = try await api.getLibraryAlbums(limit: 50) } catch { /* non-fatal */ }
+
+        // Only show an error if everything failed (all sections empty).
+        if likedSongs.isEmpty && playlists.isEmpty && artists.isEmpty && albums.isEmpty {
+            libraryError = "Could not load your library. Check your connection and sign in again if needed."
         }
         isLoadingLibrary = false
     }

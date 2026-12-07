@@ -110,3 +110,24 @@ struct LibraryAlbum: Identifiable, Hashable {
 
     var id: String { browseId }
 }
+
+/// A playlist in the user's YouTube Music library (requires sign-in).
+struct LibraryPlaylist: Identifiable, Hashable {
+    let playlistId: String
+    let title: String
+    let subtitle: String?     // e.g. "Artist • N tracks" or owner name
+    let trackCount: Int?
+    let thumbnailURL: URL?
+
+    var id: String { playlistId }
+}
+
+/// An artist in the user's YouTube Music library (requires sign-in).
+struct LibraryArtist: Identifiable, Hashable {
+    let browseId: String
+    let title: String
+    let subtitle: String?     // e.g. "N subscribers" or channel handle
+    let thumbnailURL: URL?
+
+    var id: String { browseId }
+}

@@ -38,6 +38,9 @@ final class YTMusicAPI {
     private var baseHeaders: [String: String] {
         var headers: [String: String] = [
             "Content-Type": "application/json",
+            "Accept": "*/*",
+            "Accept-Encoding": "gzip, deflate",
+            "Content-Encoding": "gzip",
             "User-Agent": (
                 "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) " +
                 "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
@@ -48,6 +51,9 @@ final class YTMusicAPI {
         let auth = AuthManager.shared
         if let cookie = auth.cookieHeaderValue {
             headers["Cookie"] = cookie
+            // x-goog-authuser=0 tells YouTube Music to use the authenticated session.
+            // Without this header, library endpoints return "requires sign-in" even with a valid cookie.
+            headers["X-Goog-Authuser"] = "0"
         }
         if let authorization = auth.authorizationHeader() {
             headers["Authorization"] = authorization
@@ -163,6 +169,20 @@ final class YTMusicAPI {
         let body = contextBody(extra: ["browseId": "FEmusic_liked_albums"])
         let json = try await post("browse", body: body)
         return parseLibraryAlbums(json, limit: limit)
+    }
+
+    /// Fetch the user's library playlists (the "Playlists" tab in Your Library).
+    func getLibraryPlaylists(limit: Int = 50) async throws -> [LibraryPlaylist] {
+        let body = contextBody(extra: ["browseId": "FEmusic_liked_playlists"])
+        let json = try await post("browse", body: body)
+        return parseLibraryPlaylists(json, limit: limit)
+    }
+
+    /// Fetch the user's library artists (the "Artists" tab in Your Library).
+    func getLibraryArtists(limit: Int = 50) async throws -> [LibraryArtist] {
+        let body = contextBody(extra: ["browseId": "FEmusic_liked_artists"])
+        let json = try await post("browse", body: body)
+        return parseLibraryArtists(json, limit: limit)
     }
 }
 
