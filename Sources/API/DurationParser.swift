@@ -49,7 +49,8 @@ extension YTMusicAPI {
     }
 
     /// Parse "m:ss" or "h:mm:ss" text into seconds.
-    private func parseDurationText(_ text: String) -> Int? {
+    /// Internal (not private) so it is shared across all YTMusicAPI extensions.
+    func parseDurationText(_ text: String) -> Int? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         // Match patterns like 3:45 or 1:02:30
         let parts = trimmed.split(separator: ":").map { String($0) }

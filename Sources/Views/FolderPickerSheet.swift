@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 /// A sheet that presents a folder picker (single or multiple selection) and returns the chosen URL(s).
 struct FolderPickerSheet: UIViewControllerRepresentable {
@@ -10,7 +11,8 @@ struct FolderPickerSheet: UIViewControllerRepresentable {
 
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
         // Use "public.folder" content type to pick a folder from the Files app.
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: ["public.folder"], asCopy: false)
+        let folderType = UTType("public.folder") ?? .data
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [folderType], asCopy: false)
         picker.delegate = context.coordinator
         picker.allowsMultipleSelection = allowsMultipleSelection
         return picker

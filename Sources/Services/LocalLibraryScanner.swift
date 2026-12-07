@@ -66,13 +66,13 @@ final class LocalLibraryScanner {
     // MARK: - Private helpers
 
     private func findAudioFiles(in folderURL: URL) -> [URL] {
-        let keys: [URLResourceKey] = [.isRegularFileKey, .fileExtensionKey]
+        let keys: [URLResourceKey] = [.isRegularFileKey]
         guard let enumerator = FileManager.default.enumerator(at: folderURL, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles]) else { return [] }
         var results: [URL] = []
         for case let fileURL as URL in enumerator {
             guard let values = try? fileURL.resourceValues(forKeys: Set(keys)),
                   values.isRegularFile == true else { continue }
-            let ext = (values.fileExtension ?? fileURL.pathExtension).lowercased()
+            let ext = fileURL.pathExtension.lowercased()
             if audioExtensions.contains(ext) { results.append(fileURL) }
         }
         return results

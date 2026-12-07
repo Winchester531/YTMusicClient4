@@ -59,7 +59,7 @@ final class AppSettings: ObservableObject {
     func resolveDownloadFolder() -> URL? {
         guard let bookmark = downloadFolderBookmark else { return nil }
         var isStale = false
-        guard let url = try? URL(resolvingBookmarkData: bookmark, options: .withSecurityScope, relativeTo: nil, bookmarkDataIsStale: &isStale) else {
+        guard let url = try? URL(resolvingBookmarkData: bookmark, relativeTo: nil, bookmarkDataIsStale: &isStale) else {
             return nil
         }
         if isStale { refreshDownloadFolderBookmark() }
@@ -70,7 +70,7 @@ final class AppSettings: ObservableObject {
     func resolveLocalFolders() -> [URL] {
         var results: [URL] = []
         for bookmark in localFoldersBookmarks {
-            if let url = try? URL(resolvingBookmarkData: bookmark, options: .withSecurityScope, relativeTo: nil, bookmarkDataIsStale: nil) {
+            if let url = try? URL(resolvingBookmarkData: bookmark, relativeTo: nil) {
                 results.append(url)
             }
         }
@@ -82,7 +82,7 @@ final class AppSettings: ObservableObject {
         _ = url.startAccessingSecurityScopedResource()
         defer { url.stopAccessingSecurityScopedResource() }
         do {
-            let newBookmark = try url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
+            let newBookmark = try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
             downloadFolderBookmark = newBookmark
         } catch { /* ignore */ }
     }
@@ -90,7 +90,7 @@ final class AppSettings: ObservableObject {
     private func resolveDownloadFolderUnsafe() -> URL? {
         guard let bookmark = downloadFolderBookmark else { return nil }
         var isStale = false
-        return try? URL(resolvingBookmarkData: bookmark, options: .withSecurityScope, relativeTo: nil, bookmarkDataIsStale: &isStale)
+        return try? URL(resolvingBookmarkData: bookmark, relativeTo: nil, bookmarkDataIsStale: &isStale)
     }
 
     // MARK: - Folder picking (called from SettingsView after a document-picker result)
@@ -105,7 +105,7 @@ final class AppSettings: ObservableObject {
         _ = url.startAccessingSecurityScopedResource()
         defer { url.stopAccessingSecurityScopedResource() }
         do {
-            let bookmark = try url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
+            let bookmark = try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
             downloadFolderBookmark = bookmark
         } catch {
             downloadFolderBookmark = nil
@@ -122,7 +122,7 @@ final class AppSettings: ObservableObject {
         _ = url.startAccessingSecurityScopedResource()
         defer { url.stopAccessingSecurityScopedResource() }
         do {
-            let bookmark = try url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
+            let bookmark = try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
             localFoldersBookmarks.append(bookmark)
         } catch { /* ignore */ }
     }
@@ -132,7 +132,7 @@ final class AppSettings: ObservableObject {
         let target = url.standardizedFileURL
         var kept: [Data] = []
         for bookmark in localFoldersBookmarks {
-            if let resolved = try? URL(resolvingBookmarkData: bookmark, options: .withSecurityScope, relativeTo: nil, bookmarkDataIsStale: nil),
+            if let resolved = try? URL(resolvingBookmarkData: bookmark, relativeTo: nil),
                resolved.standardizedFileURL != target {
                 kept.append(bookmark)
             }

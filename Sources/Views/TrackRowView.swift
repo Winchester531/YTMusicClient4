@@ -48,11 +48,7 @@ struct TrackRowView: View {
 
             // Share button (only for YouTube tracks with a link).
             if let url = shareURL {
-                ShareLink(item: url, preview: SharePreview(track.title, image: Image(systemName: "music.note"))) {
-                    Image(systemName: "square.and.arrow.up")
-                        .foregroundColor(.secondary)
-                }
-                .buttonStyle(.plain)
+                ShareButton(url: url)
             }
 
             if showDownloadButton {

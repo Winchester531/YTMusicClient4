@@ -46,10 +46,12 @@ extension YTMusicAPI {
         guard !title.isEmpty else { return nil }
 
         var subtitle = ""
-        if flexColumns.count > 1, let col1 = flexColumns[1],
-           let renderer = col1["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any],
-           let text = renderer["text"] as? [String: Any] {
-            subtitle = (text["runs"] as? [[String: Any]])?.compactMap { $0["text"] as? String }.joined() ?? ""
+        if flexColumns.count > 1 {
+            let col1 = flexColumns[1]
+            if let renderer = col1["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any],
+               let text = renderer["text"] as? [String: Any] {
+                subtitle = (text["runs"] as? [[String: Any]])?.compactMap { $0["text"] as? String }.joined() ?? ""
+            }
         }
 
         let videoId = findVideoId(in: item)
@@ -200,11 +202,13 @@ extension YTMusicAPI {
         guard let id = browseId else { return nil }
 
         var subtitle: String? = nil
-        if flexColumns.count > 1, let col1 = flexColumns[1],
-           let renderer = col1["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any],
-           let text = renderer["text"] as? [String: Any] {
-            let s = (text["runs"] as? [[String: Any]])?.compactMap { $0["text"] as? String }.joined() ?? ""
-            subtitle = s.isEmpty ? nil : s
+        if flexColumns.count > 1 {
+            let col1 = flexColumns[1]
+            if let renderer = col1["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any],
+               let text = renderer["text"] as? [String: Any] {
+                let s = (text["runs"] as? [[String: Any]])?.compactMap { $0["text"] as? String }.joined() ?? ""
+                subtitle = s.isEmpty ? nil : s
+            }
         }
 
         let thumbURL = extractBestThumbnail(from: item["thumbnail"] as? [String: Any])
@@ -212,15 +216,5 @@ extension YTMusicAPI {
     }
     // MARK: - Helpers
 
-    /// Parse a "m:ss" or "h:mm:ss" duration string into seconds.
-    private func parseDurationText(_ text: String) -> Int? {
-        let parts = text.split(separator: ":").compactMap { Int($0) }
-        guard !parts.isEmpty else { return nil }
-        if parts.count == 2 {
-            return parts[0] * 60 + parts[1]
-        } else if parts.count == 3 {
-            return parts[0] * 3600 + parts[1] * 60 + parts[2]
-        }
-        return nil
-    }
+    // (parseDurationText is defined in DurationParser.swift and shared across all YTMusicAPI extensions.)
 }

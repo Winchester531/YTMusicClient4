@@ -61,13 +61,8 @@ struct PlayerView: View {
                             .tracking(2)
                             .foregroundColor(.white.opacity(0.7))
                         Spacer()
-                        if let url = shareURL, let track = player.currentTrack {
-                            ShareLink(item: url, preview: SharePreview(track.title, image: Image(systemName: "music.note"))) {
-                                Image(systemName: "square.and.arrow.up")
-                                    .font(.title2)
-                                    .foregroundColor(.white)
-                            }
-                            .buttonStyle(.plain)
+                        if let url = shareURL {
+                            ShareButton(url: url, iconColor: .white, fontSize: 20)
                         } else {
                             Color.clear.frame(width: 32, height: 32)
                         }
