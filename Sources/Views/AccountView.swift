@@ -88,11 +88,7 @@ struct AccountView: View {
                 .padding(16)
             }
             .navigationTitle("Account")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
+            .navigationBarItems(trailing: Button("Done") { dismiss() })
         }
     }
 

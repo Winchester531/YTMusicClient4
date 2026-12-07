@@ -51,18 +51,14 @@ struct HomeView: View {
                 .padding(.bottom, 100)
             }
             .navigationTitle("YouTube Music")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { openSettings.wrappedValue = true } label: {
-                        Image(systemName: "gearshape")
-                    }
+            .navigationBarItems(trailing: HStack(spacing: 16) {
+                Button { openSettings.wrappedValue = true } label: {
+                    Image(systemName: "gearshape")
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { openAccount.wrappedValue = true } label: {
-                        Image(systemName: "person.crop.circle")
-                    }
+                Button { openAccount.wrappedValue = true } label: {
+                    Image(systemName: "person.crop.circle")
                 }
-            }
+            })
         }
         .task { await loadFeatured() }
     }

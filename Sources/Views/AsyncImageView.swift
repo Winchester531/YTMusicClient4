@@ -29,7 +29,12 @@ struct AsyncImageView: View {
                     .scaleEffect(0.7)
             }
         }
-        .task(id: url?.absoluteString) { await loadImage() }
+        .onAppear { Task { await loadImage() } }
+        .onChange(of: url?.absoluteString) { _ in
+            image = nil
+            failed = false
+            Task { await loadImage() }
+        }
     }
 
     private func loadImage() async {

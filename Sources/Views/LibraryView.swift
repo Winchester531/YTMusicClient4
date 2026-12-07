@@ -100,13 +100,9 @@ struct LibraryView: View {
                 .padding(.bottom, 100)
             }
             .navigationTitle("Library")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { openSettings.wrappedValue = true } label: {
-                        Image(systemName: "gearshape")
-                    }
-                }
-            }
+            .navigationBarItems(trailing: Button { openSettings.wrappedValue = true } label: {
+                Image(systemName: "gearshape")
+            })
         }
         .task { await refresh() }
         .onChange(of: auth.isLoggedIn) { _ in Task { await loadLibrary() } }

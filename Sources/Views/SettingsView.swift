@@ -87,11 +87,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
-                }
-            }
+            .navigationBarItems(trailing: Button("Done") { dismiss() })
         }
         // Document pickers (presented as sheets via UIDocumentPickerViewController wrapper).
         .sheet(isPresented: $showDownloadFolderPicker) {
