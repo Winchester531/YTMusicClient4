@@ -85,8 +85,8 @@ struct YouTubeMusicAuthView: View {
                     return domain.contains("music.youtube.com") || domain.contains("google.com")
                 }
                 // Require at least one SAPISID-ish cookie to consider sign-in complete.
-                let hasSapisid = relevant.contains { name in
-                    ["__Secure-3PAPISID", "SAPISID", "__Host-3PAPISID"].contains(name)
+                let hasSapisid = relevant.contains { cookie in
+                    ["__Secure-3PAPISID", "SAPISID", "__Host-3PAPISID"].contains(cookie.name)
                 }
                 guard hasSapisid else { continuation.resume(returning: nil); return }
                 let header = relevant.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")

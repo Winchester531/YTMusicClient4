@@ -1,4 +1,4 @@
-# AYTM — YouTube Music iOS Client (no ads + downloads)
+# YAYTM — YouTube Music iOS Client (no ads + downloads)
 
 A native SwiftUI client for **YouTube Music** targeting **iOS 15+**. It plays music from the same unofficial Innertube API used by third-party clients, with **no advertisements** and **offline download support**.
 

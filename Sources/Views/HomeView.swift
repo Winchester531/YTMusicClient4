@@ -81,7 +81,7 @@ struct HomeView: View {
                 }
                 .padding(.bottom, 100)
             }
-            .navigationTitle("AYTM")
+            .navigationTitle("YAYTM")
             .navigationBarItems(trailing: HStack(spacing: 16) {
                 Button { openSettings.wrappedValue = true } label: {
                     Image(systemName: "gearshape")

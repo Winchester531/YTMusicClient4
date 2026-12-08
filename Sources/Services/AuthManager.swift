@@ -43,7 +43,7 @@ final class AuthManager: ObservableObject {
         cookieString = nil
         isLoggedIn = false
         // Clear the in-app web view session too (cookies/cache) so a fresh Google window starts clean.
-        WKWebsiteDataStore.default().removeData(ofTypes: .all, modifiedSince: Date(timeIntervalSince1970: 0)) { }
+        WKWebsiteDataStore.default().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: Date(timeIntervalSince1970: 0)) { }
     }
 
     // MARK: - Headers
