@@ -10,3 +10,6 @@ YAYTM.xcodeproj/
 
 # Python dev scripts output
 scripts/*.log
+
+# Local APK reference dump (decompiled OpenTune for comparison — not part of the app)
+apk-extract/

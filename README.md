@@ -10,7 +10,7 @@ A native SwiftUI client for **YouTube Music** targeting **iOS 15+**. It plays mu
 - 🏠 **Home** — trending / featured tracks surfaced from YouTube Music
 - ❤️ **Library** — your liked songs and albums from YouTube Music (requires sign-in)
 - 💿 **Liked Songs album** — a dedicated album view for the tracks you've liked on YouTube Music (play all, tap to play)
-- 🔐 **Sign-in (required)** — sign in with Google via music.youtube.com in an in-app window (mandatory; the app does not work without it)
+- 🔐 **Sign-in (required)** — sign in with Google via the YouTube Music website (accounts.google.com ServiceLogin -> music.youtube.com) in an in-app window (mandatory; the app does not work without it)
 - 📥 **Downloads** — save any track's audio stream to the device for offline playback
 - 🎵 **Full player** — artwork, progress slider, transport controls (play/pause/next/previous), auto-advance queue
 - 🚫 **No ads** — no ad SDKs or banners anywhere in the UI; you control every screen
@@ -42,7 +42,7 @@ YAYTM/
 │       ├── SearchView.swift        # live search
 │       ├── LibraryView.swift       # liked songs/albums (signed in) + downloads
 │       ├── AccountView.swift       # sign-in sheet (Google web window)
-│       ├── YouTubeMusicAuthView.swift  # in-app window for Google sign-in via music.youtube.com
+│       ├── YouTubeMusicAuthView.swift  # in-app window for Google sign-in (ServiceLogin -> music.youtube.com)
 │       ├── LikedSongsAlbumView.swift   # album view of liked tracks from YouTube Music
 │       ├── PlayerView.swift        # full-screen now playing
 │       ├── MiniPlayerBar.swift     # mini player above tab bar
@@ -121,7 +121,7 @@ You need **Xcode** and **[XcodeGen](https://github.com/yonaskolb/XcodeGen)** ins
 
 YouTube Music increasingly requires an authenticated session for full playback and for the user's library. To sign in with Google:
 
-1. On first launch, tap **Sign in with Google** — this opens [music.youtube.com](https://music.youtube.com) in an in-app window.
+1. On first launch, the app opens Google's sign-in page (accounts.google.com ServiceLogin) in an in-app window and continues to music.youtube.com after you sign in — same pattern as OpenTune. Sign in with your Google account there; once a SAPISID cookie appears, the session is captured automatically.
 2. Sign in with your Google account on the site. The app detects the session automatically and signs you in.
 3. Once signed in, the main app appears (Home / Search / Library tabs). You can sign out at any time from the Account sheet.
 

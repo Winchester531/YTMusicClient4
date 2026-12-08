@@ -10,9 +10,13 @@ import WebKit
 struct YouTubeMusicAuthView: View {
     @EnvironmentObject var auth: AuthManager
 
+    /// Google sign-in URL that continues to music.youtube.com after sign-in (same pattern OpenTune uses).
+    private let signInURL = URL(string: "https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com")!
+
     @State private var isLoading = true
     @State private var signedInDetected = false
     @State private var pollTask: Task<Void, Never>?
+    @State private var reloadToken = 0
 
     /// How long to wait for the sign-in cookies before giving up (~2 minutes).
     private let maxPollAttempts = 80
@@ -20,13 +24,13 @@ struct YouTubeMusicAuthView: View {
     var body: some View {
         NavigationView {
             ZStack(alignment: .bottom) {
-                WebViewRepresentable(url: URL(string: "https://music.youtube.com/")!, onFinishLoading: {
+                WebViewRepresentable(url: signInURL, reloadToken: reloadToken, onFinishLoading: {
                     isLoading = false
                 })
                     .ignoresSafeArea()
 
                 if isLoading && !signedInDetected {
-                    ProgressView("Loading YouTube Music…")
+                    ProgressView("Loading Google sign-in…")
                         .padding()
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.systemBackground).opacity(0.9)))
                         .shadow(radius: 4)
@@ -51,6 +55,14 @@ struct YouTubeMusicAuthView: View {
                             .font(.footnote)
                             .foregroundColor(.secondary)
                             .multilineTextAlignment(.center)
+                        Button {
+                            reloadToken += 1
+                            isLoading = true
+                        } label: {
+                            Label("Reload sign-in page", systemImage: "arrow.clockwise")
+                                .font(.caption)
+                        }
+                        .buttonStyle(.bordered)
                     }
                     .padding()
                     .background(RoundedRectangle(cornerRadius: 12).fill(Color(.systemBackground).opacity(0.9)))
@@ -111,6 +123,7 @@ struct YouTubeMusicAuthView: View {
 
 struct WebViewRepresentable: UIViewRepresentable {
     let url: URL
+    var reloadToken: Int = 0
     var onFinishLoading: () -> Void = {}
 
     func makeUIView(context: Context) -> WKWebView {
@@ -124,12 +137,19 @@ struct WebViewRepresentable: UIViewRepresentable {
         return webView
     }
 
-    func updateUIView(_ uiView: WKWebView, context: Context) {}
+    func updateUIView(_ uiView: WKWebView, context: Context) {
+        // Reload when the reload token changes (user tapped "Reload sign-in page").
+        if let lastToken = context.coordinator.lastReloadToken, lastToken != reloadToken {
+            uiView.load(URLRequest(url: url))
+        }
+        context.coordinator.lastReloadToken = reloadToken
+    }
 
     func makeCoordinator() -> Coordinator { Coordinator(onFinishLoading: onFinishLoading) }
 
     class Coordinator: NSObject, WKNavigationDelegate {
         let onFinishLoading: () -> Void
+        var lastReloadToken: Int? = nil
         init(onFinishLoading: @escaping () -> Void) { self.onFinishLoading = onFinishLoading }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

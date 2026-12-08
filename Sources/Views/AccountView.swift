@@ -37,6 +37,16 @@ struct AccountView: View {
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(.red)
+
+                        Button {
+                            // Sign out (clears the session + cookies) — this re-triggers the mandatory Google sign-in gate.
+                            auth.signOut()
+                            dismiss()
+                        } label: {
+                            Label("Sign in again with Google", systemImage: "arrow.clockwise.circle")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
                     } else {
                         Text("You are not signed in. Sign out and sign back in via the Google window to continue.")
                             .font(.footnote)
