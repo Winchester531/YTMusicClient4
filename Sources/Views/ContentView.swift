@@ -11,44 +11,52 @@ struct ContentView: View {
     @State private var showSettings = false
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            TabView(selection: $selectedTab) {
-                HomeView()
-                    .tabItem { Label("Home", systemImage: "house.fill") }
-                    .tag(0)
+        Group {
+            if !auth.isLoggedIn {
+                // Mandatory sign-in gate — the app does not work without a Google session.
+                YouTubeMusicAuthView()
+                    .environmentObject(auth)
+            } else {
+                ZStack(alignment: .bottom) {
+                    TabView(selection: $selectedTab) {
+                        HomeView()
+                            .tabItem { Label("Home", systemImage: "house.fill") }
+                            .tag(0)
 
-                SearchView()
-                    .tabItem { Label("Search", systemImage: "magnifyingglass") }
-                    .tag(1)
+                        SearchView()
+                            .tabItem { Label("Search", systemImage: "magnifyingglass") }
+                            .tag(1)
 
-                LibraryView()
-                    .tabItem { Label("Library", systemImage: "music.note.list") }
-                    .tag(2)
+                        LibraryView()
+                            .tabItem { Label("Library", systemImage: "music.note.list") }
+                            .tag(2)
+                    }
+
+                    // Mini player bar at the bottom (above tab bar) when a track is loaded.
+                    if let track = player.currentTrack {
+                        MiniPlayerBar(track: track, onOpen: { showPlayer = true })
+                            .padding(.bottom, 60)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .animation(.easeInOut, value: player.currentTrack?.videoId)
+                .fullScreenCover(isPresented: $showPlayer) {
+                    PlayerView()
+                        .environmentObject(player)
+                }
+                .sheet(isPresented: $showAccount) {
+                    AccountView()
+                        .environmentObject(auth)
+                }
+                .sheet(isPresented: $showSettings) {
+                    SettingsView()
+                        .environmentObject(settings)
+                }
+                // Expose the account sheet trigger to child views via a simple environment value.
+                .environment(\.openAccount, Binding<Bool>(get: { showAccount }, set: { showAccount = $0 }))
+                .environment(\.openSettings, Binding<Bool>(get: { showSettings }, set: { showSettings = $0 }))
             }
-
-            // Mini player bar at the bottom (above tab bar) when a track is loaded.
-            if let track = player.currentTrack {
-                MiniPlayerBar(track: track, onOpen: { showPlayer = true })
-                    .padding(.bottom, 60)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
         }
-        .animation(.easeInOut, value: player.currentTrack?.videoId)
-        .fullScreenCover(isPresented: $showPlayer) {
-            PlayerView()
-                .environmentObject(player)
-        }
-        .sheet(isPresented: $showAccount) {
-            AccountView()
-                .environmentObject(auth)
-        }
-        .sheet(isPresented: $showSettings) {
-            SettingsView()
-                .environmentObject(settings)
-        }
-        // Expose the account sheet trigger to child views via a simple environment value.
-        .environment(\.openAccount, Binding<Bool>(get: { showAccount }, set: { showAccount = $0 }))
-        .environment(\.openSettings, Binding<Bool>(get: { showSettings }, set: { showSettings = $0 }))
     }
 }
 

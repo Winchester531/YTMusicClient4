@@ -1,14 +1,14 @@
 import SwiftUI
 import WebKit
 
-/// Google sign-in via the YouTube Music website (music.youtube.com) in an in-app window.
+/// Mandatory Google sign-in via the YouTube Music website (music.youtube.com) in an in-app window.
 ///
 /// The user signs in with their Google account on the site itself; once a SAPISID cookie
 /// appears in the shared web view data store, we extract all cookies for music.youtube.com
 /// and hand them to `AuthManager` so every API request is authenticated.
+/// This view is shown as a full-screen gate — the app does not work without it.
 struct YouTubeMusicAuthView: View {
     @EnvironmentObject var auth: AuthManager
-    @Environment(\.dismiss) private var dismiss
 
     @State private var isLoading = true
     @State private var signedInDetected = false
@@ -45,10 +45,20 @@ struct YouTubeMusicAuthView: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(Color(.systemBackground).opacity(0.95)))
                     .shadow(radius: 4)
                     .padding(.bottom, 24)
+                } else {
+                    VStack(spacing: 6) {
+                        Text("Sign in with your Google account on the site to continue")
+                            .font(.footnote)
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding()
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color(.systemBackground).opacity(0.9)))
+                    .shadow(radius: 4)
+                    .padding(.bottom, 24)
                 }
             }
             .navigationTitle("Sign in with Google")
-            .navigationBarItems(trailing: Button("Done") { dismiss() })
         }
         .onAppear { startPollingCookies() }
         .onDisappear { pollTask?.cancel() }
@@ -65,9 +75,9 @@ struct YouTubeMusicAuthView: View {
                 do {
                     try auth.signIn(cookieHeader: header)
                     signedInDetected = true
-                    // Brief success state, then close the window and return to AccountView.
+                    // Brief success state, then the parent (ContentView) reacts to
+                    // auth.isLoggedIn becoming true and swaps in the main app automatically.
                     try? await Task.sleep(nanoseconds: 1_200_000_000)
-                    if !Task.isCancelled { dismiss() }
                     return
                 } catch {
                     // Keep polling — the user may still be completing sign-in on the site.

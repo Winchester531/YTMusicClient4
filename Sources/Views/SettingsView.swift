@@ -81,7 +81,7 @@ struct SettingsView: View {
                     HStack {
                         Label("Source", systemImage: "link")
                         Spacer()
-                        Text("YouTube Music client")
+                        Text("YAYTM")
                             .foregroundColor(.secondary)
                     }
                 }

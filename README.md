@@ -10,7 +10,7 @@ A native SwiftUI client for **YouTube Music** targeting **iOS 15+**. It plays mu
 - 🏠 **Home** — trending / featured tracks surfaced from YouTube Music
 - ❤️ **Library** — your liked songs and albums from YouTube Music (requires sign-in)
 - 💿 **Liked Songs album** — a dedicated album view for the tracks you've liked on YouTube Music (play all, tap to play)
-- 🔐 **Sign-in (optional)** — sign in with Google via music.youtube.com in an in-app window (or paste your cookie as fallback)
+- 🔐 **Sign-in (required)** — sign in with Google via music.youtube.com in an in-app window (mandatory; the app does not work without it)
 - 📥 **Downloads** — save any track's audio stream to the device for offline playback
 - 🎵 **Full player** — artwork, progress slider, transport controls (play/pause/next/previous), auto-advance queue
 - 🚫 **No ads** — no ad SDKs or banners anywhere in the UI; you control every screen
@@ -35,13 +35,13 @@ YTMusicClient/
 │   ├── Services/
 │   │   ├── PlayerManager.swift     # AVPlayer playback + queue management
 │   │   ├── DownloadManager.swift   # offline downloads (Documents/Downloads)
-│   │   └── AuthManager.swift       # Google/cookie sign-in (Keychain storage)
+│   │   └── AuthManager.swift       # Google sign-in (Keychain storage)
 │   └── Views/
 │       ├── ContentView.swift       # tab bar + mini player + full-screen cover
 │       ├── HomeView.swift          # trending content + account button
 │       ├── SearchView.swift        # live search
 │       ├── LibraryView.swift       # liked songs/albums (signed in) + downloads
-│       ├── AccountView.swift       # sign-in sheet (Google web window + cookie fallback)
+│       ├── AccountView.swift       # sign-in sheet (Google web window)
 │       ├── YouTubeMusicAuthView.swift  # in-app window for Google sign-in via music.youtube.com
 │       ├── LikedSongsAlbumView.swift   # album view of liked tracks from YouTube Music
 │       ├── PlayerView.swift        # full-screen now playing
@@ -117,19 +117,17 @@ You need **Xcode** and **[XcodeGen](https://github.com/yonaskolb/XcodeGen)** ins
 - **Streaming URLs** come from the `player` endpoint. Depending on YouTube's bot detection, some tracks may require sign-in; when that happens the app shows a clear error message instead of crashing. On most residential connections / real devices this works without auth for many tracks.
 - **Downloads** fetch the same stream URL and save it to `Documents/Downloads` (persisted across launches). Downloaded tracks play offline via AVFoundation.
 
-## Signing in (optional, unlocks library + reliable playback)
+## Signing in (required — unlocks library + reliable playback)
 
 YouTube Music increasingly requires an authenticated session for full playback and for the user's library. To sign in with Google:
 
-1. In the app, tap your profile icon (top right on Home) → **Account**.
-2. Tap **Sign in with Google** — this opens [music.youtube.com](https://music.youtube.com) in an in-app window.
-3. Sign in with your Google account on the site. The app detects the session automatically and signs you in.
-
-Alternatively, paste a cookie manually (fallback): open music.youtube.com in a browser → press **F12** (or Cmd+Option+I on Mac) → Application/Storage tab → Cookies for `music.youtube.com` → copy the value of `__Secure-3PAPISID` (or paste the full cookie header — the app extracts what it needs) → Account → **Sign in with cookie**.
+1. On first launch, tap **Sign in with Google** — this opens [music.youtube.com](https://music.youtube.com) in an in-app window.
+2. Sign in with your Google account on the site. The app detects the session automatically and signs you in.
+3. Once signed in, the main app appears (Home / Search / Library tabs). You can sign out at any time from the Account sheet.
 
 The session is stored securely in the iOS Keychain and is only sent to `music.youtube.com` — never to any third party. You can sign out at any time from the same sheet.
 
-> Signing in unlocks: reliable playback of all tracks, your **Liked Songs** playlist, and your library **Albums** (shown on the Library tab). Without sign-in, search and many tracks still work; some may be blocked by YouTube's bot detection.
+> Signing in is required for reliable playback of all tracks and for your **Liked Songs** playlist and library **Albums** (shown on the Library tab). Without sign-in the app does not launch — you must complete Google sign-in first.
 
 ## Notes & limitations
 
