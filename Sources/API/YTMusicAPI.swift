@@ -28,12 +28,10 @@ final class YTMusicAPI {
     // MARK: - Configuration
 
     private let clientName = "WEB_REMIX"
-    private var clientVersion: String {
-        let now = Date()
-        let f = DateFormatter()
-        f.dateFormat = "yyyyMMdd"
-        return "1.\(f.string(from: now)).01.00"
-    }
+    // A recent, known-good WEB_REMIX client version. YouTube rotates these periodically;
+    // a stale/invalid version can cause the player endpoint to return LOGIN_REQUIRED even
+    // with a valid session. Keep this in sync with ytmusicapi's default.
+    private let clientVersion = "1.20241201.01.00"
 
     private var baseHeaders: [String: String] {
         var headers: [String: String] = [
@@ -123,13 +121,19 @@ final class YTMusicAPI {
 
     // MARK: - Streaming (player endpoint)
 
-    /// Fetch the best audio stream URL for a track. Returns nil if YouTube requires sign-in.
+    /// Fetch the best audio stream URL for a track. Returns nil if YouTube requires sign-in
+    /// or no streams are available.
     func getStreamURL(videoId: String) async throws -> URL? {
         let body = contextBody(extra: ["videoId": videoId])
         let json = try await post("player", body: body)
 
+        // Check playability status. If it's clearly unplayable (e.g. LOGIN_REQUIRED with no
+        // streamingData), throw so the caller can surface a clear message. Otherwise fall through
+        // and try to extract streams — YouTube sometimes returns a non-OK status but still includes
+        // usable adaptiveFormats (e.g. UNPLAYABLE_IN_EMBED with audio available).
         if let status = (json["playabilityStatus"] as? [String: Any])?["status"] as? String {
-            if status != "OK" && status != "UNPLAYABLE_IN_EMBED" {
+            if status == "LOGIN_REQUIRED" || status == "AGE_VERIFICATION_REQUIRED" {
+                // These are hard blockers — no streams will be usable.
                 throw YTMusicError.loginRequired
             }
         }
@@ -144,6 +148,15 @@ final class YTMusicAPI {
             let bitrate = (fmt["bitrate"] as? Int) ?? 0
             if best == nil || bitrate > best!.bitrate {
                 best = (url: urlStr, bitrate: bitrate)
+            }
+        }
+        // Fall back to the plain "audio" formats in streamingData (non-adaptive) if present.
+        if best == nil, let urls = streaming["formats"] as? [[String: Any]] {
+            for fmt in urls {
+                let mime = (fmt["mimeType"] as? String) ?? ""
+                guard mime.hasPrefix("audio/") else { continue }
+                guard let urlStr = fmt["url"] as? String, !urlStr.isEmpty else { continue }
+                return URL(string: urlStr)
             }
         }
         if let b = best { return URL(string: b.url) }

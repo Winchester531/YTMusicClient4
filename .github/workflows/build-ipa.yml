@@ -24,7 +24,7 @@ jobs:
             echo "Could not find project.yml in the repository" >&2
             exit 1
           fi
-          # SPEC_DIR is a relative path like '.' or 'YTMusicClient' — usable directly with cd.
+          # SPEC_DIR is a relative path like '.' or the project folder name — usable directly with cd.
           echo "spec_dir=$SPEC_DIR" >> "$GITHUB_OUTPUT"
           echo "Using spec dir: $SPEC_DIR"
 
@@ -37,8 +37,8 @@ jobs:
         # The resulting .ipa can be re-signed or sideloaded with tools like AltStore/Sideloadly.
         run: |
           cd "${{ steps.locate.outputs.spec_dir }}" && xcodebuild \
-            -project YTMusicClient.xcodeproj \
-            -scheme YTMusicClient \
+            -project YAYTM.xcodeproj \
+            -scheme YAYTM \
             -configuration Release \
             -destination 'generic/platform=iOS' \
             CODE_SIGNING_ALLOWED=NO \
@@ -48,19 +48,19 @@ jobs:
         run: |
           set -e
           cd "${{ steps.locate.outputs.spec_dir }}"
-          APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -name 'YTMusicClient.app' -type d | head -1)
+          APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -name 'YAYTM.app' -type d | head -1)
           if [ -z "$APP_PATH" ]; then
             echo "Could not find built .app" >&2
             exit 1
           fi
           mkdir -p build/Payload
-          cp -R "$APP_PATH" build/Payload/YTMusicClient.app
-          cd build && zip -r ../YTMusicClient.ipa Payload
-          echo "Created: $(pwd)/../YTMusicClient.ipa"
+          cp -R "$APP_PATH" build/Payload/YAYTM.app
+          cd build && zip -r ../YAYTM.ipa Payload
+          echo "Created: $(pwd)/../YAYTM.ipa"
 
       - name: Upload .ipa artifact
         uses: actions/upload-artifact@v4
         with:
-          name: YTMusicClient-ipa
-          path: ${{ steps.locate.outputs.spec_dir }}/YTMusicClient.ipa
+          name: YAYTM-ipa
+          path: ${{ steps.locate.outputs.spec_dir }}/YAYTM.ipa
           retention-days: 30

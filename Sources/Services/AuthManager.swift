@@ -88,7 +88,7 @@ final class AuthManager: ObservableObject {
 
     // MARK: - Keychain storage
 
-    private let service = "com.ytmusicclient.auth"
+    private let service = "com.yaytm.auth"
     private let account = "cookie"
 
     private func saveToKeychain(_ cookie: String) throws {

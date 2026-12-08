@@ -6,7 +6,7 @@ DerivedData/
 .DS_Store
 
 # Generated project (regenerate with xcodegen)
-YTMusicClient.xcodeproj/
+YAYTM.xcodeproj/
 
 # Python dev scripts output
 scripts/*.log

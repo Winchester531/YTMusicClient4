@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct YTMusicApp: App {
+struct YAYTMApp: App {
     @StateObject private var player = PlayerManager.shared
     @StateObject private var auth = AuthManager.shared
     @StateObject private var settings = AppSettings.shared

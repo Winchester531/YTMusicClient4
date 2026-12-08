@@ -19,7 +19,7 @@ A native SwiftUI client for **YouTube Music** targeting **iOS 15+**. It plays mu
 ## Project structure
 
 ```
-YTMusicClient/
+YAYTM/
 ├── project.yml                     # XcodeGen config (generates the .xcodeproj)
 ├── Sources/
 │   ├── App.swift                   # @main entry point
@@ -59,14 +59,14 @@ YTMusicClient/
 You need a Mac with Xcode **or** use the included GitHub Actions workflow (no Mac needed).
 
 ### Option A — GitHub Actions (recommended, no Mac required)
-1. Create a new repository on [github.com](https://github.com/new) (e.g. `YTMusicClient`) and push this project to it:
+1. Create a new repository on [github.com](https://github.com/new) (e.g. `YAYTM`) and push this project to it:
    ```bash
-   cd YTMusicClient
-   git remote add origin https://github.com/<your-username>/YTMusicClient.git
+   cd YAYTM
+   git remote add origin https://github.com/<your-username>/YAYTM.git
    git push -u origin main
    ```
 2. Open the repo on GitHub → **Actions** tab → the `Build IPA` workflow runs automatically (or click **Run workflow**).
-3. When it finishes, open the run → scroll to **Artifacts** → download `YTMusicClient-ipa` (contains `YTMusicClient.ipa`).
+3. When it finishes, open the run → scroll to **Artifacts** → download `YAYTM-ipa` (contains `YAYTM.ipa`).
 4. Install on your iPhone via AltStore / Sideloadly / a tool that sideloads unsigned apps, or re-sign with your own Apple Developer certificate.
 
 > The CI build is **unsigned** (no Apple certificates needed) so it works out of the box. To get a signed `.ipa` for direct device install, add your signing certificate + provisioning profile as GitHub secrets and switch the workflow to use them — see "Signing" below.
@@ -74,11 +74,11 @@ You need a Mac with Xcode **or** use the included GitHub Actions workflow (no Ma
 ### Option B — Build on a Mac with Xcode (signed)
 1. Install [Xcode](https://developer.apple.com/xcode/) and `brew install xcodegen`.
 2. ```bash
-   cd YTMusicClient
+   cd YAYTM
    xcodegen generate
-   open YTMusicClient.xcodeproj
+   open YAYTM.xcodeproj
    ```
-3. In Xcode: select the **YTMusicClient** scheme → `Product → Archive`.
+3. In Xcode: select the **YAYTM** scheme → `Product → Archive`.
 4. Organizer window → **Distribute App** → choose Ad Hoc / Development (needs your Apple ID) → export produces a signed `.ipa`.
 
 ### Signing for device install (optional, Option A upgrade)
@@ -99,12 +99,12 @@ You need **Xcode** and **[XcodeGen](https://github.com/yonaskolb/XcodeGen)** ins
    ```
 2. From the project folder, generate the Xcode project:
    ```bash
-   cd YTMusicClient
+   cd YAYTM
    xcodegen generate
    ```
 3. Open the generated project in Xcode:
    ```bash
-   open YTMusicClient.xcodeproj
+   open YAYTM.xcodeproj
    ```
 4. Select your iPhone (or simulator) as the run destination and press **Run** (⌘R).
 5. On first launch, allow the app to use the network (it fetches streams from `music.youtube.com`).
