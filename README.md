@@ -134,3 +134,4 @@ The session is stored securely in the iOS Keychain and is only sent to `music.yo
 - This is an unofficial client; YouTube may change its API at any time, which can break parsing. The parsers are written defensively and degrade gracefully.
 - Streaming URLs expire (~6 hours). If a stream fails mid-playback, the app surfaces an error message — re-tap play to retry.
 - Sign-in uses cookie auth (not full OAuth). The `__Secure-3PAPISID` cookie is long-lived but may expire; if sign-in stops working, sign in again via the Google window or paste a fresh cookie from your browser.
+`n<!-- CI trigger: rebuild IPA -->
