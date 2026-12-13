@@ -4,7 +4,6 @@ import Combine
 /// Fetches the X-Goog-Visitor-Id from the music.youtube.com home page in the background.
 /// YouTube Music requires this id on every request; without it, playback and library endpoints
 /// return "requires sign-in" / HTTP 400 even with a valid cookie.
-@MainActor
 final class VisitorIdManager: ObservableObject {
     static let shared = VisitorIdManager()
 
