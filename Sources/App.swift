@@ -13,7 +13,6 @@ struct WebViewApp: UIViewRepresentable {
         config.allowsInlineMediaPlayback = true
         config.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")
         config.preferences.setValue(true, forKey: "allowUniversalAccessFromFileURLs")
-        config.userContentController.add(context.coordinator, name: "app")
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = context.coordinator
@@ -35,8 +34,10 @@ struct WebViewApp: UIViewRepresentable {
 
     class Coordinator: NSObject, WKNavigationDelegate {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            // Hide the navigation bar / chrome once the page loads.
-            webView.evaluateJavaScript("document.documentElement.style.overflow='auto';", completionHandler: nil)
+            // Allow the page to scroll/overflow naturally.
+            Task { @MainActor in
+                webView.evaluateJavaScript("document.documentElement.style.overflow='auto';", completionHandler: nil)
+            }
         }
 
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
