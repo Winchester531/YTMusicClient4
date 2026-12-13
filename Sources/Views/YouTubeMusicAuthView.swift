@@ -87,6 +87,8 @@ struct YouTubeMusicAuthView: View {
                 do {
                     try auth.signIn(cookieHeader: header)
                     signedInDetected = true
+                    // Refresh the background visitor id so signed-in requests work immediately.
+                    Task { await VisitorIdManager.shared.refreshForce() }
                     // Brief success state, then the parent (ContentView) reacts to
                     // auth.isLoggedIn becoming true and swaps in the main app automatically.
                     try? await Task.sleep(nanoseconds: 1_200_000_000)

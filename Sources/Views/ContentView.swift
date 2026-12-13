@@ -57,6 +57,7 @@ struct ContentView: View {
                 .environment(\.openSettings, Binding<Bool>(get: { showSettings }, set: { showSettings = $0 }))
             }
         }
+        .task { await VisitorIdManager.shared.refresh() }
     }
 }
 
