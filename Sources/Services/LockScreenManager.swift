@@ -26,7 +26,6 @@ final class LockScreenManager {
             }
             info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
             info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = progress * duration
-            info[MPNowPlayingInfoPropertyPlaybackDuration] = duration
         } else {
             info[MPNowPlayingInfoPropertyPlaybackRate] = 0.0
         }
