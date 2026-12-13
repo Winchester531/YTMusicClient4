@@ -4,16 +4,15 @@ import WebKit
 /// Runs YouTube Music API requests inside a hidden WKWebView.
 ///
 /// The real website does its API calls from inside a browser (same origin, same session
-/// cookies, real client headers). Plain background `URLSession` requests get served a
+/// cookies, real client headers). Plain background URLSession requests get served a
 /// bot challenge ("Sign in to confirm you're not a bot"). Doing the calls from the
 /// browser — exactly like the site does — passes that check.
-final class BackgroundWebView: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
+final class BackgroundWebView: NSObject, WKScriptMessageHandler {
     static let shared = BackgroundWebView()
 
     private let webView: WKWebView
     private var pending: [String: CheckedContinuation<[String: Any], Error>] = [:]
     private let lock = NSLock()
-    private var isPageReady = false
 
     private override init() {
         super.init()
@@ -21,17 +20,10 @@ final class BackgroundWebView: NSObject, WKScriptMessageHandler, WKNavigationDel
         config.websiteDataStore = .default()
         config.userContentController.add(self, name: "ytApi")
         let wv = WKWebView(frame: .zero, configuration: config)
-        wv.navigationDelegate = self
         // Off-screen: handles API traffic in the background without showing a UI.
         wv.alpha = 0
         self.webView = wv
         wv.load(URLRequest(url: URL(string: "https://music.youtube.com/")!))
-    }
-
-    // MARK: - WKNavigationDelegate
-
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        isPageReady = true
     }
 
     // MARK: - WKScriptMessageHandler
@@ -43,9 +35,7 @@ final class BackgroundWebView: NSObject, WKScriptMessageHandler, WKNavigationDel
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let requestId = json["id"] as? String else { return }
 
-        let continuation: CheckedContinuation<[String: Any], Error>? = lock.withLock {
-            pending.removeValue(forKey: requestId)
-        }
+        let continuation = lock.withLock { pending.removeValue(forKey: requestId) }
         guard let continuation = continuation else { return }
 
         if let err = json["error"] as? String {
@@ -73,13 +63,6 @@ final class BackgroundWebView: NSObject, WKScriptMessageHandler, WKNavigationDel
 
     /// POST to a YouTube Music endpoint from inside the web view (same context as the site).
     func fetchJSON(endpoint: String, body: [String: Any]) async throws -> [String: Any] {
-        // Give the web view a bounded chance to load the page first.
-        var attempts = 0
-        while !isPageReady && attempts < 40 {
-            try? await Task.sleep(nanoseconds: 250_000_000)
-            attempts += 1
-        }
-
         let requestId = UUID().uuidString
         let bodyData = try JSONSerialization.data(withJSONObject: body)
         let bodyText = String(data: bodyData, encoding: .utf8) ?? "{}"
