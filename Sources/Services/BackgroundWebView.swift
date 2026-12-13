@@ -16,6 +16,7 @@ final class BackgroundWebView: NSObject, WKScriptMessageHandler, WKNavigationDel
     private var isPageReady = false
 
     private override init() {
+        super.init()
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
         config.userContentController.add(self, name: "ytApi")
@@ -24,7 +25,6 @@ final class BackgroundWebView: NSObject, WKScriptMessageHandler, WKNavigationDel
         // Off-screen: handles API traffic in the background without showing a UI.
         wv.alpha = 0
         self.webView = wv
-        super.init()
         wv.load(URLRequest(url: URL(string: "https://music.youtube.com/")!))
     }
 
