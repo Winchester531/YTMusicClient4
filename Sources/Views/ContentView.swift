@@ -18,6 +18,12 @@ struct ContentView: View {
                     .environmentObject(auth)
             } else {
                 ZStack(alignment: .bottom) {
+                    // Hidden WKWebView — keeps the browser context alive for API calls.
+                    BackgroundWebViewContainer()
+                        .frame(width: 1, height: 1)
+                        .opacity(0)
+                        .allowsHitTesting(false)
+
                     TabView(selection: $selectedTab) {
                         HomeView()
                             .tabItem { Label("Home", systemImage: "house.fill") }
