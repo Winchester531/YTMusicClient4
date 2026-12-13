@@ -116,7 +116,9 @@ final class YTMusicAPI {
                     return json
                 }
             }
-            throw YTMusicError.network("HTTP \(http.statusCode)")
+            // Trim the response body to a short snippet for easier debugging.
+            let bodySnippet = String(data: data, encoding: .utf8).map { String($0.prefix(400)) } ?? ""
+            throw YTMusicError.network("HTTP \(http.statusCode): \(bodySnippet)")
         }
         let json = try JSONSerialization.jsonObject(with: data, options: []) as? [String: Any] ?? [:]
         return json
@@ -159,12 +161,15 @@ final class YTMusicAPI {
         // streamingData), throw so the caller can surface a clear message. Otherwise fall through
         // and try to extract streams — YouTube sometimes returns a non-OK status but still includes
         // usable adaptiveFormats (e.g. UNPLAYABLE_IN_EMBED with audio available).
-        let status = (json["playabilityStatus"] as? [String: Any])?["status"] as? String
+        let playability = json["playabilityStatus"] as? [String: Any]
+        let status = playability?["status"] as? String
+        let reason = playability?["reason"] as? String
+        let debug = [status, reason].compactMap { $0 }.joined(separator: " — ")
 
         // If there is no streamingData, a LOGIN_REQUIRED status means the session is dead.
         guard let streaming = json["streamingData"] as? [String: Any] else {
             if status == "LOGIN_REQUIRED" || status == "AGE_VERIFICATION_REQUIRED" {
-                throw YTMusicError.loginRequired
+                throw YTMusicError.network("\(debug.isEmpty ? "Sign-in required" : debug)")
             }
             return nil
         }
@@ -195,7 +200,7 @@ final class YTMusicAPI {
             }
         }
         if status == "LOGIN_REQUIRED" || status == "AGE_VERIFICATION_REQUIRED" {
-            throw YTMusicError.loginRequired
+            throw YTMusicError.network("\(debug.isEmpty ? "Sign-in required" : debug)")
         }
         return nil
     }
@@ -204,9 +209,16 @@ final class YTMusicAPI {
 
     /// Fetch the user's liked songs (the "Liked Songs" playlist, LM).
     func getLikedSongs(limit: Int = 50) async throws -> [Track] {
-        let body = contextBody(extra: ["browseId": "LM"])
-        let json = try await post("browse", body: body)
-        return parseLibrarySongs(json, limit: limit)
+        // LM is the canonical playlist (playlist?list=LM); fall back to VLLM if it errors.
+        do {
+            let body = contextBody(extra: ["browseId": "LM"])
+            let json = try await post("browse", body: body)
+            return parseLibrarySongs(json, limit: limit)
+        } catch {
+            let body = contextBody(extra: ["browseId": "VLLM"])
+            let json = try await post("browse", body: body)
+            return parseLibrarySongs(json, limit: limit)
+        }
     }
 
     /// Fetch the user's library albums.
