@@ -13,3 +13,8 @@ scripts/*.log
 
 # Local APK reference dump (decompiled OpenTune for comparison — not part of the app)
 apk-extract/
+
+# Debug probe scripts
+_fix.py
+scripts/_probe*.py
+
