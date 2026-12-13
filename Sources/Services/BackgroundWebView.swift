@@ -8,28 +8,65 @@ import SwiftUI
 /// cookies, real client headers). Plain background URLSession requests get served a
 /// bot challenge ("Sign in to confirm you're not a bot"). Doing the calls from the
 /// browser — exactly like the site does — passes that check.
-final class BackgroundWebView: NSObject {
+final class BackgroundWebView: NSObject, WKScriptMessageHandler {
 
     static let shared = BackgroundWebView()
 
     var webView: WKWebView
 
-    private init() {
+    private var pending: [String: CheckedContinuation<[String: Any], Error>] = [:]
+    private let lock = NSLock()
+
+    private override init() {
         super.init()
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
+        config.userContentController.add(self, name: "ytApi")
         let wv = WKWebView(frame: .zero, configuration: config)
         wv.alpha = 0
         self.webView = wv
         wv.load(URLRequest(url: URL(string: "https://music.youtube.com/")!))
     }
 
-    /// The underlying WKWebView (added to the view hierarchy by the caller).
     var view: WKWebView { webView }
+
+    // MARK: - WKScriptMessageHandler
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "ytApi",
+              let text = message.body as? String,
+              let data = text.data(using: .utf8),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let requestId = json["id"] as? String else { return }
+
+        let continuation = lock.withLock { pending.removeValue(forKey: requestId) }
+        guard let continuation = continuation else { return }
+
+        if let err = json["error"] as? String {
+            continuation.resume(throwing: YTMusicError.network(err))
+            return
+        }
+        guard let rawBody = json["body"] as? String,
+              let rawData = rawBody.data(using: .utf8) else {
+            continuation.resume(throwing: YTMusicError.network("Empty response from web view"))
+            return
+        }
+        let status = (json["status"] as? Int) ?? 0
+        guard (200...299).contains(status) else {
+            continuation.resume(throwing: YTMusicError.network("HTTP \(status)"))
+            return
+        }
+        guard let parsed = try? JSONSerialization.jsonObject(with: rawData) as? [String: Any] else {
+            continuation.resume(throwing: YTMusicError.network("Invalid JSON from web view"))
+            return
+        }
+        continuation.resume(returning: parsed)
+    }
 
     // MARK: - POST to a YouTube Music endpoint from inside the web view
 
     func fetchJSON(endpoint: String, body: [String: Any]) async throws -> [String: Any] {
+        let requestId = UUID().uuidString
         let bodyData = try JSONSerialization.data(withJSONObject: body)
         let bodyText = String(data: bodyData, encoding: .utf8) ?? "{}"
         let escaped = bodyText
@@ -42,60 +79,35 @@ final class BackgroundWebView: NSObject {
 
         let js = """
 (function() {
-  return new Promise(function(resolve, reject) {
-    fetch("https://music.youtube.com/youtubei/v1/\(endpoint)?prettyPrint=false", {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        "Content-Encoding": "gzip",
-        "X-Goog-Authuser": "0",
-        "Referer": "https://music.youtube.com/",
-        "Origin": "https://music.youtube.com"
-      },
-      body: '\(escaped)'
-    }).then(function(r) {
-      return r.text().then(function(t) {
-        resolve(JSON.stringify({status: r.status, body: t}));
-      });
-    }).catch(function(e) {
-      resolve(JSON.stringify({status: 0, body: "", error: String(e)}));
+  var requestId = "\(requestId)";
+  var payload = '\(escaped)';
+  fetch("https://music.youtube.com/youtubei/v1/\(endpoint)?prettyPrint=false", {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      "Content-Encoding": "gzip",
+      "X-Goog-Authuser": "0",
+      "Referer": "https://music.youtube.com/",
+      "Origin": "https://music.youtube.com"
+    },
+    body: payload
+  }).then(function(r) {
+    return r.text().then(function(t) {
+      window.webkit.messageHandlers.ytApi.postMessage(JSON.stringify({id: requestId, status: r.status, body: t}));
     });
+  }).catch(function(e) {
+    window.webkit.messageHandlers.ytApi.postMessage(JSON.stringify({id: requestId, error: String(e)}));
   });
 })();
 """
 
-        let result: Any? = await withCheckedContinuation { continuation in
+        return try await withCheckedThrowingContinuation { continuation in
+            lock.withLock { pending[requestId] = continuation }
             Task { @MainActor in
-                webView.evaluateJavaScript(js) { value, error in
-                    continuation.resume(returning: value)
-                }
+                webView.evaluateJavaScript(js, completionHandler: nil)
             }
         }
-
-        guard let result = result as? String,
-              let data = result.data(using: .utf8),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw YTMusicError.network("No response from web view")
-        }
-
-        if let err = json["error"] as? String {
-            throw YTMusicError.network(err)
-        }
-
-        let status = (json["status"] as? Int) ?? 0
-        guard (200...299).contains(status) else {
-            throw YTMusicError.network("HTTP \(status)")
-        }
-
-        guard let rawBody = json["body"] as? String,
-              let rawData = rawBody.data(using: .utf8) else {
-            throw YTMusicError.network("Empty response from web view")
-        }
-        guard let parsed = try? JSONSerialization.jsonObject(with: rawData) as? [String: Any] else {
-            throw YTMusicError.network("Invalid JSON from web view")
-        }
-        return parsed
     }
 }
 
