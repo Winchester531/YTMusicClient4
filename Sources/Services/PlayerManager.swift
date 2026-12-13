@@ -221,7 +221,7 @@ final class PlayerManager: ObservableObject {
             try AVAudioSession.sharedInstance().setCategory(
                 .playback,
                 mode: .default,
-                options: [.mixWithOthers, .allowAirPlay, .allowPictureInPicture]
+                options: [.mixWithOthers, .allowAirPlay]
             )
             // Activate the session so audio can play in background (when enabled) or foreground.
             try AVAudioSession.sharedInstance().setActive(true)

@@ -126,8 +126,8 @@ final class YTMusicAPI {
 
     /// Search YouTube Music and return parsed results (songs/videos first).
     func search(query: String, limit: Int = 20) async throws -> [SearchResult] {
-        var body = contextBody(extra: ["query": query])
-        var json = try await post("search", body: body)
+        let body = contextBody(extra: ["query": query])
+        let json = try await post("search", body: body)
         return parseSearchResults(json, limit: limit)
     }
 
@@ -135,7 +135,7 @@ final class YTMusicAPI {
 
     /// Get the watch-playlist (the queue shown when you press play on a track).
     func getWatchPlaylist(videoId: String, limit: Int = 25) async throws -> [Track] {
-        var body = contextBody(extra: [
+        let body = contextBody(extra: [
             "videoId": videoId,
             "enablePersistentPlaylistPanel": true,
             "isAudioOnly": true,

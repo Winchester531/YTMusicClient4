@@ -25,7 +25,7 @@ final class LockScreenManager {
                 Task { await setArtwork(url: url) }
             }
             info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
-            info[MPNowPlayingInfoPropertyElapsedTime] = progress * duration
+            info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = progress * duration
             info[MPNowPlayingInfoPropertyPlaybackDuration] = duration
         } else {
             info[MPNowPlayingInfoPropertyPlaybackRate] = 0.0
@@ -68,13 +68,13 @@ final class LockScreenManager {
             return .success
         }
         center.seekForwardCommand.addTarget { [weak self] event in
-            let seconds = event.timeInterval
+            let seconds = 10.0
             let target = min(1.0, PlayerManager.shared.progress + seconds / max(1, PlayerManager.shared.duration))
             PlayerManager.shared.seek(to: target)
             return .success
         }
         center.seekBackwardCommand.addTarget { [weak self] event in
-            let seconds = event.timeInterval
+            let seconds = 10.0
             let target = max(0.0, PlayerManager.shared.progress - seconds / max(1, PlayerManager.shared.duration))
             PlayerManager.shared.seek(to: target)
             return .success
