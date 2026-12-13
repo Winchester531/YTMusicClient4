@@ -118,7 +118,7 @@ struct HomeView: View {
                 }
             })
         }
-        .task { await loadFeatured() }
+        .task { await loadFeatured(); await recent.refresh() }
     }
 
     private func loadFeatured() async {

@@ -31,7 +31,12 @@ final class YTMusicAPI {
     // A recent, known-good WEB_REMIX client version. YouTube rotates these periodically;
     // a stale/invalid version causes the player endpoint to return no usable streams.
     // Keep in sync with ytmusicapi's default (currently ~1.20251001.01.00).
-    private var clientVersion: String { "1.20251001.01.00" }
+    private var clientVersion: String {
+        // ytmusicapi uses a date-based version (e.g. 1.20251013.01.00); a stale fixed one
+        // makes YouTube reject the player endpoint with "requires sign-in".
+        let date = ISO8601DateFormatter().string(from: Date()).prefix(10).replacingOccurrences(of: "-", with: "")
+        return "1.\(date).01.00"
+    }
 
     private var baseHeaders: [String: String] {
         var headers: [String: String] = [
@@ -133,14 +138,15 @@ final class YTMusicAPI {
         // streamingData), throw so the caller can surface a clear message. Otherwise fall through
         // and try to extract streams — YouTube sometimes returns a non-OK status but still includes
         // usable adaptiveFormats (e.g. UNPLAYABLE_IN_EMBED with audio available).
-        if let status = (json["playabilityStatus"] as? [String: Any])?["status"] as? String {
+        let status = (json["playabilityStatus"] as? [String: Any])?["status"] as? String
+
+        // If there is no streamingData, a LOGIN_REQUIRED status means the session is dead.
+        guard let streaming = json["streamingData"] as? [String: Any] else {
             if status == "LOGIN_REQUIRED" || status == "AGE_VERIFICATION_REQUIRED" {
-                // These are hard blockers — no streams will be usable.
                 throw YTMusicError.loginRequired
             }
+            return nil
         }
-
-        guard let streaming = json["streamingData"] as? [String: Any] else { return nil }
         let formats = (streaming["adaptiveFormats"] as? [[String: Any]]) ?? []
         var best: (url: String, bitrate: Int)? = nil
         for fmt in formats {
@@ -167,6 +173,9 @@ final class YTMusicAPI {
                 return URL(string: urlStr)
             }
         }
+        if status == "LOGIN_REQUIRED" || status == "AGE_VERIFICATION_REQUIRED" {
+            throw YTMusicError.loginRequired
+        }
         return nil
     }
 
@@ -174,7 +183,7 @@ final class YTMusicAPI {
 
     /// Fetch the user's liked songs (the "Liked Songs" playlist, LM).
     func getLikedSongs(limit: Int = 50) async throws -> [Track] {
-        let body = contextBody(extra: ["browseId": "VLLM"])
+        let body = contextBody(extra: ["browseId": "LM"])
         let json = try await post("browse", body: body)
         return parseLibrarySongs(json, limit: limit)
     }
@@ -198,6 +207,15 @@ final class YTMusicAPI {
         let body = contextBody(extra: ["browseId": "FEmusic_liked_artists"])
         let json = try await post("browse", body: body)
         return parseLibraryArtists(json, limit: limit)
+    }
+
+    // MARK: - Listen again (listening history)
+
+    /// Fetch the user's listening history from music.youtube.com/listen_again.
+    func getListenAgain(limit: Int = 30) async throws -> [Track] {
+        let body = contextBody(extra: ["browseId": "FEmusic_history"])
+        let json = try await post("browse", body: body)
+        return parseLibrarySongs(json, limit: limit)
     }
 }
 

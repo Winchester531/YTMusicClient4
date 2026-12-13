@@ -139,7 +139,7 @@ struct LibraryView: View {
                 Image(systemName: "gearshape")
             })
         }
-        .task { await refresh() }
+        .task { await refresh(); await recent.refresh() }
         .onChange(of: auth.isLoggedIn) { _ in Task { await loadLibrary() } }
         .onChange(of: settings.localFoldersBookmarks) { _ in Task { await scanLocalFiles() } }
     }

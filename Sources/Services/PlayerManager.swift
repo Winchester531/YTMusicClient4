@@ -91,7 +91,6 @@ final class PlayerManager: ObservableObject {
         guard currentIndex >= 0 && currentIndex < queue.count else { return }
         let track = queue[currentIndex]
         currentTrack = track
-        RecentlyPlayedManager.shared.record(track)
         errorMessage = nil
         progress = 0
         duration = Double(track.durationSeconds ?? 0)
