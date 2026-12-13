@@ -6,6 +6,7 @@ struct LibraryView: View {
     @EnvironmentObject var auth: AuthManager
     @EnvironmentObject var settings: AppSettings
     @Environment(\.openAccount) private var openAccount
+    @Environment(\.openSettings) private var openSettings
     
     @ObservedObject private var recent = RecentlyPlayedManager.shared
 
