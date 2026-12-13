@@ -2,6 +2,7 @@
 import AVFoundation
 import Combine
 import UIKit
+import MediaPlayer
 
 /// Manages playback of tracks (remote streams or local downloaded files) with a queue.
 @MainActor
@@ -30,6 +31,7 @@ final class PlayerManager: ObservableObject {
     private init() {
         configureAudioSession()
         observeAppLifecycle()
+        _ = LockScreenManager.shared
     }
 
     // MARK: - Queue management
@@ -50,6 +52,7 @@ final class PlayerManager: ObservableObject {
     // MARK: - Transport controls
 
     func togglePlayPause() {
+        LockScreenManager.shared.updateNowPlaying(track: currentTrack, isPlaying: !isPlaying, duration: duration, progress: progress)
         guard let player = player else { return }
         if isPlaying {
             player.pause()
@@ -88,6 +91,7 @@ final class PlayerManager: ObservableObject {
     // MARK: - Private playback logic
 
     private func playCurrent() {
+        LockScreenManager.shared.updateNowPlaying(track: queue[currentIndex], isPlaying: false, duration: 0, progress: 0)
         guard currentIndex >= 0 && currentIndex < queue.count else { return }
         let track = queue[currentIndex]
         currentTrack = track
@@ -190,6 +194,7 @@ final class PlayerManager: ObservableObject {
     }
 
     private func updateProgress(time: CMTime) {
+        LockScreenManager.shared.updateNowPlaying(track: currentTrack, isPlaying: isPlaying, duration: duration, progress: progress)
         guard player != nil, duration > 0 else { return }
         let current = time.seconds
         if current.isFinite && duration > 0 {
@@ -216,7 +221,7 @@ final class PlayerManager: ObservableObject {
             try AVAudioSession.sharedInstance().setCategory(
                 .playback,
                 mode: .default,
-                options: [.mixWithOthers]
+                options: [.mixWithOthers, .allowAirPlay, .allowPictureInPicture]
             )
             // Activate the session so audio can play in background (when enabled) or foreground.
             try AVAudioSession.sharedInstance().setActive(true)

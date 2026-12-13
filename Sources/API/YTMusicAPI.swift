@@ -126,8 +126,8 @@ final class YTMusicAPI {
 
     /// Search YouTube Music and return parsed results (songs/videos first).
     func search(query: String, limit: Int = 20) async throws -> [SearchResult] {
-        let body = contextBody(extra: ["query": query])
-        let json = try await post("search", body: body)
+        var body = contextBody(extra: ["query": query])
+        var json = try await post("search", body: body)
         return parseSearchResults(json, limit: limit)
     }
 
@@ -135,7 +135,7 @@ final class YTMusicAPI {
 
     /// Get the watch-playlist (the queue shown when you press play on a track).
     func getWatchPlaylist(videoId: String, limit: Int = 25) async throws -> [Track] {
-        let body = contextBody(extra: [
+        var body = contextBody(extra: [
             "videoId": videoId,
             "enablePersistentPlaylistPanel": true,
             "isAudioOnly": true,
@@ -150,10 +150,23 @@ final class YTMusicAPI {
     /// Fetch the best audio stream URL for a track. Returns nil if YouTube requires sign-in
     /// or no streams are available.
     func getStreamURL(videoId: String) async throws -> URL? {
-        let body = contextBody(extra: [
+        var body = contextBody(extra: [
             "videoId": videoId,
         ])
-        let json = try await post("player", body: body)
+        var json = try await post("player", body: body)
+
+        // PoToken: YouTube requires a Proof of Origin Token for stream URLs.
+        // The player response embeds a JS challenge; we run it in JavaScriptCore to get the token,
+        // then retry the player request with the token attached.
+        if let poToken = PoTokenManager.shared.poToken(from: json) {
+            if var context = body["context"] as? [String: Any],
+               var client = context["client"] as? [String: Any] {
+                client["poToken"] = poToken
+                context["client"] = client
+                body["context"] = context
+                json = try await post("player", body: body)
+            }
+        }
 
         // Check playability status. If it's clearly unplayable (e.g. LOGIN_REQUIRED with no
         // streamingData), throw so the caller can surface a clear message. Otherwise fall through
