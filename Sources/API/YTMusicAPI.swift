@@ -43,12 +43,13 @@ final class YTMusicAPI {
             "Content-Type": "application/json",
             "Accept": "*/*",
             "Accept-Encoding": "gzip, deflate",
-            "Content-Encoding": "gzip",
             "User-Agent": (
                 "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) " +
                 "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
             ),
             "Origin": "https://music.youtube.com",
+            "X-YouTube-Client-Name": "67",
+            "X-YouTube-Client-Version": clientVersion,
         ]
         // Attach auth headers when the user is signed in (required for playback + library).
         let auth = AuthManager.shared
