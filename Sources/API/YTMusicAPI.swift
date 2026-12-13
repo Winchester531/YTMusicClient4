@@ -86,46 +86,40 @@ final class YTMusicAPI {
     // MARK: - Low-level request helper
 
     private func post(_ endpoint: String, body: [String: Any]) async throws -> [String: Any] {
-        // Calls go through the hidden WKWebView — the real browser context —
-        // so YouTube doesn't serve a bot challenge to these requests.
-        do {
-            return try await BackgroundWebView.shared.fetchJSON(endpoint: endpoint, body: body)
-        } catch {
-            // Fall back to a plain URLSession request (keeps search working offline).
-            await VisitorIdManager.shared.refresh()
-            let url = URL(string: "https://music.youtube.com/youtubei/v1/\(endpoint)?prettyPrint=false")!
-            var request = URLRequest(url: url)
-            request.httpMethod = "POST"
-            for (k, v) in baseHeaders { request.setValue(v, forHTTPHeaderField: k) }
-            request.setValue("https://music.youtube.com/", forHTTPHeaderField: "Referer")
-            request.httpBody = try JSONSerialization.data(withJSONObject: body)
-            request.timeoutInterval = 30
+        // Ensure we have a fresh visitor id before hitting the API (YouTube rejects requests without it).
+        await VisitorIdManager.shared.refresh()
+        let url = URL(string: "https://music.youtube.com/youtubei/v1/\(endpoint)?prettyPrint=false")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        for (k, v) in baseHeaders { request.setValue(v, forHTTPHeaderField: k) }
+        request.setValue("https://music.youtube.com/", forHTTPHeaderField: "Referer")
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        request.timeoutInterval = 30
 
-            let (data, response) = try await URLSession.shared.data(for: request)
-            guard let http = response as? HTTPURLResponse else {
-                throw YTMusicError.network("No HTTP response")
-            }
-            guard (200...299).contains(http.statusCode) else {
-                if http.statusCode == 400 || http.statusCode == 401 || http.statusCode == 403 {
-                    await VisitorIdManager.shared.refreshForce()
-                    var retry = URLRequest(url: url)
-                    retry.httpMethod = "POST"
-                    for (k, v) in baseHeaders { retry.setValue(v, forHTTPHeaderField: k) }
-                    retry.setValue("https://music.youtube.com/", forHTTPHeaderField: "Referer")
-                    retry.httpBody = try JSONSerialization.data(withJSONObject: body)
-                    retry.timeoutInterval = 30
-                    let (retryData, retryResponse) = try await URLSession.shared.data(for: retry)
-                    if let retryHTTP = retryResponse as? HTTPURLResponse, (200...299).contains(retryHTTP.statusCode) {
-                        let json = try JSONSerialization.jsonObject(with: retryData, options: []) as? [String: Any] ?? [:]
-                        return json
-                    }
-                }
-                let bodySnippet = String(data: data, encoding: .utf8).map { String($0.prefix(400)) } ?? ""
-                throw YTMusicError.network("HTTP \(http.statusCode): \(bodySnippet)")
-            }
-            let json = try JSONSerialization.jsonObject(with: data, options: []) as? [String: Any] ?? [:]
-            return json
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else {
+            throw YTMusicError.network("No HTTP response")
         }
+        guard (200...299).contains(http.statusCode) else {
+            if http.statusCode == 400 || http.statusCode == 401 || http.statusCode == 403 {
+                await VisitorIdManager.shared.refreshForce()
+                var retry = URLRequest(url: url)
+                retry.httpMethod = "POST"
+                for (k, v) in baseHeaders { retry.setValue(v, forHTTPHeaderField: k) }
+                retry.setValue("https://music.youtube.com/", forHTTPHeaderField: "Referer")
+                retry.httpBody = try JSONSerialization.data(withJSONObject: body)
+                retry.timeoutInterval = 30
+                let (retryData, retryResponse) = try await URLSession.shared.data(for: retry)
+                if let retryHTTP = retryResponse as? HTTPURLResponse, (200...299).contains(retryHTTP.statusCode) {
+                    let json = try JSONSerialization.jsonObject(with: retryData, options: []) as? [String: Any] ?? [:]
+                    return json
+                }
+            }
+            let bodySnippet = String(data: data, encoding: .utf8).map { String($0.prefix(400)) } ?? ""
+            throw YTMusicError.network("HTTP \(http.statusCode): \(bodySnippet)")
+        }
+        let json = try JSONSerialization.jsonObject(with: data, options: []) as? [String: Any] ?? [:]
+        return json
     }
 
     // MARK: - Search
