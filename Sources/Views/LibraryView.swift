@@ -1,4 +1,4 @@
-import SwiftUI
+﻿import SwiftUI
 
 /// Library tab - shows the user's YouTube Music library (liked songs, playlists, artists + albums) and downloaded tracks.
 struct LibraryView: View {
@@ -6,7 +6,8 @@ struct LibraryView: View {
     @EnvironmentObject var auth: AuthManager
     @EnvironmentObject var settings: AppSettings
     @Environment(\.openAccount) private var openAccount
-    @Environment(\.openSettings) private var openSettings
+    
+    @ObservedObject private var recent = RecentlyPlayedManager.shared
 
     @State private var downloads: [DownloadedTrack] = []
     @State private var likedSongs: [Track] = []
@@ -22,6 +23,20 @@ struct LibraryView: View {
         NavigationView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
+                    // Listen again section (recently played).
+                    if !recent.tracks.isEmpty {
+                        NavigationLink(destination: RecentlyPlayedView()) {
+                            HStack(spacing: 8) {
+                                Image(systemName: "clock.arrow.circlepath").foregroundColor(.accentColor)
+                                Text("Listen again (\(recent.tracks.count))").font(.headline)
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundColor(.secondary)
+                            }
+                            .padding(.horizontal, 16)
+                        }
+                        .buttonStyle(.plain)
+                    }
+
                     // Account status banner (if not signed in).
                     if !auth.isLoggedIn {
                         Button { openAccount.wrappedValue = true } label: {
@@ -181,3 +196,6 @@ struct LibraryView: View {
         Task { await refresh() }
     }
 }
+
+
+

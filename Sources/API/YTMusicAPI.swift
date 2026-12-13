@@ -29,9 +29,9 @@ final class YTMusicAPI {
 
     private let clientName = "WEB_REMIX"
     // A recent, known-good WEB_REMIX client version. YouTube rotates these periodically;
-    // a stale/invalid version can cause the player endpoint to return LOGIN_REQUIRED even
-    // with a valid session. Keep this in sync with ytmusicapi's default.
-    private let clientVersion = "1.20241201.01.00"
+    // a stale/invalid version causes the player endpoint to return no usable streams.
+    // Keep in sync with ytmusicapi's default (currently ~1.20251001.01.00).
+    private var clientVersion: String { "1.20251001.01.00" }
 
     private var baseHeaders: [String: String] {
         var headers: [String: String] = [
@@ -124,7 +124,9 @@ final class YTMusicAPI {
     /// Fetch the best audio stream URL for a track. Returns nil if YouTube requires sign-in
     /// or no streams are available.
     func getStreamURL(videoId: String) async throws -> URL? {
-        let body = contextBody(extra: ["videoId": videoId])
+        let body = contextBody(extra: [
+            "videoId": videoId,
+        ])
         let json = try await post("player", body: body)
 
         // Check playability status. If it's clearly unplayable (e.g. LOGIN_REQUIRED with no

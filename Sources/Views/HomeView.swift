@@ -1,11 +1,12 @@
-import SwiftUI
+﻿import SwiftUI
 
-/// Home tab — shows trending/featured content and quick-play suggestions.
+/// Home tab вЂ” shows trending/featured content and quick-play suggestions.
 struct HomeView: View {
     @EnvironmentObject var player: PlayerManager
     @EnvironmentObject var auth: AuthManager
     @Environment(\.openAccount) private var openAccount
     @Environment(\.openSettings) private var openSettings
+    @ObservedObject private var recent = RecentlyPlayedManager.shared
     @State private var featuredTracks: [Track] = []
     @State private var isLoading = true
     @State private var errorMessage: String?
@@ -22,6 +23,32 @@ struct HomeView: View {
                         .bold()
                         .padding(.horizontal, 16)
                         .padding(.top, 8)
+
+                    // Quick access to Listen again (recently played).
+                    if !recent.tracks.isEmpty {
+                        NavigationLink(destination: RecentlyPlayedView()) {
+                            HStack(spacing: 12) {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 10)
+                                        .fill(LinearGradient(colors: [Color(red: 0.45, green: 0.55, blue: 0.95), Color(red: 0.25, green: 0.35, blue: 0.75)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                        .frame(width: 52, height: 52)
+                                    Image(systemName: "clock.arrow.circlepath")
+                                        .font(.title3)
+                                        .foregroundColor(.white)
+                                }
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Listen again").font(.headline)
+                                    Text("\(recent.tracks.count) recently played").font(.subheadline).foregroundColor(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundColor(.secondary)
+                            }
+                            .padding()
+                            .background(RoundedRectangle(cornerRadius: 12).fill(Color(.systemGray6)))
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, 16)
+                    }
 
                     // Quick access to the Liked Songs album (signed in only).
                     if auth.isLoggedIn {
@@ -129,3 +156,5 @@ struct HomeView: View {
         }
     }
 }
+
+
