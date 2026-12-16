@@ -14,6 +14,42 @@ struct SettingsView: View {
     var body: some View {
         NavigationView {
             List {
+                // MARK: Appearance
+                Section(header: Text("Appearance").font(.headline)) {
+                    HStack {
+                        Label("Accent color", systemImage: "paintbrush.fill")
+                        Spacer()
+                        ColorPicker("", selection: Binding(
+                            get: { settings.accentColor },
+                            set: { settings.accentColorHex = hexString(from: $0) }
+                        ), supportsOpacity: false)
+                        .labelsHidden()
+                        .frame(width: 44, height: 44)
+                    }
+                    HStack {
+                        Label("Preset colors", systemImage: "circle.grid.2x2")
+                        Spacer()
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 10) {
+                                ForEach(presetColors, id: \.hex) { preset in
+                                    Button {
+                                        settings.accentColorHex = preset.hex
+                                    } label: {
+                                        Circle()
+                                            .fill(preset.color)
+                                            .frame(width: 28, height: 28)
+                                            .overlay(
+                                                Circle().stroke(Color.primary, lineWidth: settings.accentColorHex == preset.hex ? 2 : 0)
+                                            )
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                }
+
                 // MARK: Player settings
                 Section(header: Text("Player").font(.headline)) {
                     Toggle(isOn: $settings.autoplayEnabled) {
@@ -105,6 +141,31 @@ struct SettingsView: View {
     }
 
     // MARK: - Helpers
+
+    private var presetColors: [(hex: String, color: Color)] {
+        [
+            ("F73333", Color(red: 0.97, green: 0.20, blue: 0.20)),
+            ("FF8A00", Color(red: 1.00, green: 0.54, blue: 0.00)),
+            ("FFD60A", Color(red: 1.00, green: 0.84, blue: 0.04)),
+            ("34C759", Color(red: 0.20, green: 0.78, blue: 0.35)),
+            ("00C7BE", Color(red: 0.00, green: 0.78, blue: 0.75)),
+            ("0A84FF", Color(red: 0.04, green: 0.52, blue: 1.00)),
+            ("5E5CE6", Color(red: 0.37, green: 0.36, blue: 0.90)),
+            ("BF5AF2", Color(red: 0.75, green: 0.35, blue: 0.95)),
+            ("FF375F", Color(red: 1.00, green: 0.22, blue: 0.37)),
+            ("FFFFFF", Color(red: 1.00, green: 1.00, blue: 1.00))
+        ]
+    }
+
+    private func hexString(from color: Color) -> String {
+        let uiColor = UIColor(color)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        uiColor.getRed(&r, green: &g, blue: &b, alpha: &a)
+        let ri = Int(round(r * 255))
+        let gi = Int(round(g * 255))
+        let bi = Int(round(b * 255))
+        return String(format: "%02X%02X%02X", ri, gi, bi)
+    }
 
     private var downloadFolderLabel: String {
         if let url = settings.resolveDownloadFolder() { return url.lastPathComponent }

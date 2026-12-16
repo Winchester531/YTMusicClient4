@@ -10,6 +10,7 @@ final class AppSettings: ObservableObject {
         static let localFoldersBookmarks = "settings.localFoldersBookmarks"
         static let backgroundPlaybackEnabled = "settings.backgroundPlaybackEnabled"
         static let autoplayEnabled = "settings.autoplayEnabled"
+        static let accentColorHex = "settings.accentColorHex"
     }
 
     @Published var downloadFolderBookmark: Data? {
@@ -23,6 +24,14 @@ final class AppSettings: ObservableObject {
     }
     @Published var autoplayEnabled: Bool {
         didSet { persist(autoplayEnabled, key: Key.autoplayEnabled) }
+    }
+    @Published var accentColorHex: String {
+        didSet { persist(accentColorHex, key: Key.accentColorHex) }
+    }
+
+    /// The accent color as a SwiftUI Color (defaults to YouTube-music red).
+    var accentColor: Color {
+        Color(hex: accentColorHex) ?? Color(red: 0.96, green: 0.20, blue: 0.20)
     }
 
     private init() {
@@ -39,6 +48,7 @@ final class AppSettings: ObservableObject {
         } else {
             self.autoplayEnabled = defaults.bool(forKey: Key.autoplayEnabled)
         }
+        self.accentColorHex = defaults.string(forKey: Key.accentColorHex) ?? "F73333"
     }
 
     private func persist<T>(_ value: T?, key: String) {
@@ -49,6 +59,8 @@ final class AppSettings: ObservableObject {
             defaults.set(arr, forKey: key)
         } else if let b = value as? Bool {
             defaults.set(b, forKey: key)
+        } else if let s = value as? String {
+            defaults.set(s, forKey: key)
         } else {
             defaults.removeObject(forKey: key)
         }

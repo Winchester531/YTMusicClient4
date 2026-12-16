@@ -55,6 +55,7 @@ struct ContentView: View {
                 // Expose the account sheet trigger to child views via a simple environment value.
                 .environment(\.openAccount, Binding<Bool>(get: { showAccount }, set: { showAccount = $0 }))
                 .environment(\.openSettings, Binding<Bool>(get: { showSettings }, set: { showSettings = $0 }))
+                .tint(settings.accentColor)
             }
         }
         .task { await VisitorIdManager.shared.refresh() }
