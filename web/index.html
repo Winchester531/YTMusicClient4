@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f0f13">
+<title>YAYTM — YouTube Music Web Client</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <!-- Sign-in gate -->
+  <div id="signin-gate" class="gate">
+    <div class="gate-card">
+      <div class="gate-logo">♪</div>
+      <h1>YAYTM</h1>
+      <p>Sign in with Google to play YouTube Music.</p>
+      <button id="signin-btn" class="btn-primary">Sign in with Google</button>
+      <div id="signin-status" class="status"></div>
+    </div>
+  </div>
+
+  <!-- Main app -->
+  <div id="main-app" class="hidden">
+    <header class="topbar">
+      <div class="brand">♪ YAYTM</div>
+      <div class="topbar-actions">
+        <button id="settings-btn" class="icon-btn" title="Settings">⚙</button>
+        <button id="account-btn" class="icon-btn" title="Account">👤</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="home">🏠 Home</button>
+      <button class="tab" data-tab="search">🔍 Search</button>
+      <button class="tab" data-tab="library">📚 Library</button>
+      <button class="tab" data-tab="equalizer">🎛 EQ</button>
+      <button class="tab" data-tab="downloads">⬇ Downloads</button>
+    </nav>
+
+    <main id="content">
+      <!-- Home -->
+      <section id="tab-home" class="tab-panel active">
+        <h2>Trending</h2>
+        <div id="home-list" class="track-list"></div>
+      </section>
+
+      <!-- Search -->
+      <section id="tab-search" class="tab-panel">
+        <input id="search-input" type="search" placeholder="Search songs, artists, albums…" autocomplete="off">
+        <div id="search-results" class="track-list"></div>
+      </section>
+
+      <!-- Library -->
+      <section id="tab-library" class="tab-panel">
+        <h2>Local Files</h2>
+        <button id="pick-folder-btn" class="btn-secondary">📁 Pick folder</button>
+        <div id="local-list" class="track-list"></div>
+      </section>
+
+      <!-- Equalizer -->
+      <section id="tab-equalizer" class="tab-panel">
+        <h2>Equalizer</h2>
+        <div class="eq-presets" id="eq-presets"></div>
+        <div class="eq-bands" id="eq-bands"></div>
+        <button id="eq-reset" class="btn-secondary">Reset</button>
+      </section>
+
+      <!-- Downloads -->
+      <section id="tab-downloads" class="tab-panel">
+        <h2>Downloads</h2>
+        <div id="downloads-list" class="track-list"></div>
+      </section>
+    </main>
+
+    <!-- Mini player -->
+    <div id="mini-player" class="hidden">
+      <div class="mini-info">
+        <div id="mini-title" class="mini-title">—</div>
+        <div id="mini-artist" class="mini-artist">—</div>
+      </div>
+      <button id="mini-play" class="icon-btn big">▶</button>
+      <div class="mini-progress"><input id="mini-seek" type="range" min="0" max="100" value="0"></div>
+    </div>
+  </div>
+
+  <!-- Settings sheet -->
+  <div id="settings-sheet" class="sheet hidden">
+    <div class="sheet-card">
+      <h2>Settings</h2>
+      <label class="setting-row">
+        <span>Accent color</span>
+        <input id="accent-color" type="color" value="#f73333">
+      </label>
+      <div class="preset-colors" id="preset-colors"></div>
+      <label class="setting-row">
+        <span>Background playback</span>
+        <input id="bg-playback" type="checkbox" checked>
+      </label>
+      <label class="setting-row">
+        <span>Auto-advance</span>
+        <input id="autoplay" type="checkbox" checked>
+      </label>
+      <button id="close-settings" class="btn-secondary">Done</button>
+    </div>
+  </div>
+
+  <!-- Account sheet -->
+  <div id="account-sheet" class="sheet hidden">
+    <div class="sheet-card">
+      <h2>Account</h2>
+      <div id="account-status" class="status">Not signed in</div>
+      <button id="signout-btn" class="btn-secondary">Sign out</button>
+      <button id="close-account" class="btn-secondary">Close</button>
+    </div>
+  </div>
+</div>
+
+<audio id="audio-el" preload="metadata"></audio>
+<script src="app.js"></script>
+</body>
+</html>

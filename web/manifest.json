@@ -1,0 +1,18 @@
+﻿{
+  "name": "YAYTM — YouTube Music Web Client",
+  "short_name": "YAYTM",
+  "description": "YouTube Music web client with downloads, equalizer and background playback",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f0f13",
+  "theme_color": "#0f0f13",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
