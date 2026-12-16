@@ -108,14 +108,25 @@ async function searchTracks(query) {
 
 // ---------- Player ----------
 async function getStreamURL(videoId) {
-  let data = await apiPost("player", contextBody({ videoId }));
-  // PoToken retry
-  const poToken = data?.playbackTracking?.jsChallenge ? await runPoToken(data.playbackTracking.jsChallenge) : null;
-  if (poToken) {
-    data = await apiPost("player", contextBody({ videoId, context: { ...contextBody().context, client: { ...contextBody().context.client, poToken } } }));
+  let body = contextBody({ videoId });
+  let data = await apiPost("player", body);
+  // PoToken retry: run the JS challenge and retry with the token attached
+  const jsChallenge = data?.playbackTracking?.jsChallenge;
+  if (jsChallenge) {
+    const poToken = await runPoToken(jsChallenge);
+    if (poToken) {
+      body = contextBody({ videoId });
+      body.context.client.poToken = poToken;
+      data = await apiPost("player", body);
+    }
   }
   const streaming = data?.streamingData;
-  if (!streaming) return null;
+  if (!streaming) {
+    const status = data?.playabilityStatus?.status;
+    const reason = data?.playabilityStatus?.reason || "";
+    console.warn("Player status:", status, reason);
+    return null;
+  }
   const formats = streaming.adaptiveFormats || [];
   let best = null;
   for (const fmt of formats) {
@@ -158,15 +169,19 @@ async function playTrack(track, queue = null) {
   try {
     const url = await getStreamURL(track.videoId);
     if (!url) {
-      console.warn("No stream URL for", track.videoId);
+      // Show a clear message instead of silently failing
+      $("mini-artist").textContent = "Sign in required — tap 👤 to sign in";
+      $("mini-artist").style.color = "var(--accent)";
       return;
     }
+    $("mini-artist").style.color = "";
     audio.src = url;
     await audio.play();
     state.isPlaying = true;
     updatePlayButton();
   } catch (e) {
     console.error("Playback error:", e);
+    $("mini-artist").textContent = "Playback error — check connection";
   }
 }
 
@@ -541,15 +556,19 @@ $("signout-btn").addEventListener("click", () => {
 
 // ---------- Sign-in ----------
 $("signin-btn").addEventListener("click", () => {
-  // In a web app, sign-in = paste cookie (same as native app). Open a prompt.
-  const cookie = prompt("Paste your __Secure-3PAPISID cookie from music.youtube.com:");
-  if (cookie && cookie.trim()) {
-    state.cookie = cookie.trim();
-    localStorage.setItem("yaytm_cookie", state.cookie);
-    $("signin-gate").classList.add("hidden");
-    $("main-app").classList.remove("hidden");
-    loadHome();
-  }
+  // Open music.youtube.com in a new tab so the user can sign in with Google
+  window.open("https://music.youtube.com", "_blank");
+  $("signin-status").innerHTML = "Sign in on the page that opened, then paste your cookie below.<br><br><textarea id=\"cookie-input\" rows=\"3\" placeholder=\"Paste __Secure-3PAPISID=...\" style=\"width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-3);color:var(--text);font-size:13px\"></textarea><br><br><button id=\"cookie-submit\" class=\"btn-primary\">Save cookie</button>";
+  $("cookie-submit").addEventListener("click", () => {
+    const cookie = $("cookie-input").value.trim();
+    if (cookie) {
+      state.cookie = cookie;
+      localStorage.setItem("yaytm_cookie", cookie);
+      $("signin-gate").classList.add("hidden");
+      $("main-app").classList.remove("hidden");
+      loadHome();
+    }
+  });
 });
 
 // ---------- EQ presets ----------
