@@ -105,6 +105,16 @@ struct ContentView: View {
             Button("Save") {
                 if !newWorldName.isEmpty {
                     gameViewModel.saveCurrentWorld(name: newWorldName)
+                    newWorldName = ""
+                }
+            }
+            Button("Cancel", role: .cancel) {
+                newWorldName = ""
+            }
+        }
+    }
+}
+
 
 struct ARViewRepresentable: UIViewRepresentable {
     let gameViewModel: GameViewModel
@@ -154,16 +164,6 @@ struct WorldsListView: View {
                 Button("Done") {
                     isPresented = false
                 }
-            }
-        }
-    }
-}
-
-                    newWorldName = ""
-                }
-            }
-            Button("Cancel", role: .cancel) {
-                newWorldName = ""
             }
         }
     }

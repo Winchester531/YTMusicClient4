@@ -118,6 +118,25 @@ final class GameViewModel: ObservableObject {
     }
 
     func jump() {
+        guard !isJumping else { return }
+        velocityY = 2.5
+        isJumping = true
+    }
+
+    func setTarget(worldPoint: SCNVector3) {
+        let local = rootNode.convertPosition(worldPoint, from: nil)
+        targetX = local.x
+        targetZ = local.z
+        isRunning = true
+        statusMessage = "Running to target"
+    }
+
+    func placeBlock(at worldPoint: SCNVector3) {
+        let local = rootNode.convertPosition(worldPoint, from: nil)
+        let pos = SCNVector3(local.x, local.y + blockSize / 2, local.z)
+        placeBlockAtPosition(pos, type: selectedBlockType)
+    }
+
     private func placeBlockAtPosition(_ pos: SCNVector3, type: BlockType) {
         let geo = SCNBox(width: CGFloat(blockSize), height: CGFloat(blockSize), length: CGFloat(blockSize), chamferRadius: 0.01)
         let mat = SCNMaterial()
@@ -244,22 +263,3 @@ final class GameViewModel: ObservableObject {
         rootNode.rotation = SCNVector4(quaternion.x, quaternion.y, quaternion.z, quaternion.w)
     }
 }
-
-        guard !isJumping else { return }
-        velocityY = 2.5
-        isJumping = true
-    }
-
-    func setTarget(worldPoint: SCNVector3) {
-        let local = rootNode.convertPosition(worldPoint, from: nil)
-        targetX = local.x
-        targetZ = local.z
-        isRunning = true
-        statusMessage = "Running to target"
-    }
-
-    func placeBlock(at worldPoint: SCNVector3) {
-        let local = rootNode.convertPosition(worldPoint, from: nil)
-        let pos = SCNVector3(local.x, local.y + blockSize / 2, local.z)
-        placeBlockAtPosition(pos, type: selectedBlockType)
-    }
