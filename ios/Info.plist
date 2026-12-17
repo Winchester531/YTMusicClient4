@@ -24,6 +24,18 @@
     <string>Not used</string>
     <key>UIRequiresFullScreen</key>
     <true/>
+    <key>UIApplicationSceneManifest</key>
+    <dict>
+        <key>UISceneConfigurations</key>
+        <array>
+            <dict>
+                <key>UISceneConfigurationName</key>
+                <string>Default Configuration</string>
+                <key>UISceneSessionRole</key>
+                <string>window</string>
+            </dict>
+        </array>
+    </dict>
     <key>UISupportedInterfaceOrientations</key>
     <array>
         <string>UIInterfaceOrientationPortrait</string>

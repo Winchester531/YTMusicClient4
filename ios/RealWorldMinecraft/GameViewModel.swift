@@ -110,12 +110,15 @@ final class GameViewModel: ObservableObject {
         bobPhase += dt * 10
         let bob = abs(sin(bobPhase)) * 0.02
         characterNode.position = SCNVector3(characterX, characterY + bob, characterZ)
-        characterNode.rotation = SCNVector4(0, runDirection > 0 ? 0 : Float.pi, 0, 0)
+        let angle: Float = runDirection > 0 ? 0 : .pi
+        let q = simd_quatf(angle: angle, axis: simd_float3(0, 1, 0))
+        characterNode.rotation = SCNVector4(q.imag.x, q.imag.y, q.imag.z, q.real)
 
         let swing = sin(bobPhase) * 0.6
         for child in characterNode.childNodes {
             if child.geometry is SCNCapsule {
-                child.rotation = SCNVector4(swing, 0, 0, 0)
+                let cq = simd_quatf(angle: swing, axis: simd_float3(1, 0, 0))
+                child.rotation = SCNVector4(cq.imag.x, cq.imag.y, cq.imag.z, cq.real)
             }
         }
     }
@@ -240,24 +243,17 @@ final class GameViewModel: ObservableObject {
     }
 
     private func worldToAnchor(_ world: SCNVector3, anchorPos: SCNVector3, anchorQuat: SCNQuaternion) -> SCNVector3 {
-        let delta = SCNVector3(world.x - anchorPos.x, world.y - anchorPos.y, world.z - anchorPos.z)
-        let qx = Float(anchorQuat.x), qy = Float(anchorQuat.y), qz = Float(anchorQuat.z)
-        let tx = 2 * (qy * delta.z - qz * delta.y)
-        let ty = 2 * (qz * delta.x - qx * delta.z)
-        let tz = 2 * (qx * delta.y - qy * delta.x)
-        return SCNVector3(delta.x - tx, delta.y - ty, delta.z - tz)
+        let delta = simd_float3(world.x - anchorPos.x, world.y - anchorPos.y, world.z - anchorPos.z)
+        let q = simd_quatf(ix: anchorQuat.x, iy: anchorQuat.y, iz: anchorQuat.z, r: anchorQuat.w)
+        let inv = simd_quatf(ix: -q.imag.x, iy: -q.imag.y, iz: -q.imag.z, r: q.real)
+        let local = inv * delta
+        return SCNVector3(local.x, local.y, local.z)
     }
 
     private func anchorToWorld(_ local: SCNVector3, anchorPos: SCNVector3, anchorQuat: SCNQuaternion) -> SCNVector3 {
-        let qx = Float(anchorQuat.x), qy = Float(anchorQuat.y), qz = Float(anchorQuat.z)
-        let tx = 2 * (qy * local.z - qz * local.y)
-        let ty = 2 * (qz * local.x - qx * local.z)
-        let tz = 2 * (qx * local.y - qy * local.x)
-        return SCNVector3(
-            local.x + tx + anchorPos.x,
-            local.y + ty + anchorPos.y,
-            local.z + tz + anchorPos.z
-        )
+        let q = simd_quatf(ix: anchorQuat.x, iy: anchorQuat.y, iz: anchorQuat.z, r: anchorQuat.w)
+        let world = q * simd_float3(local.x, local.y, local.z)
+        return SCNVector3(world.x + anchorPos.x, world.y + anchorPos.y, world.z + anchorPos.z)
     }
 }
 
