@@ -213,9 +213,6 @@ final class GameViewModel: ObservableObject {
             let world = try SaveManager.shared.load()
             clearBlocks()
 
-            let anchorPos = planeAnchorPosition
-            let anchorQuat = planeAnchorQuaternion
-
             for sb in world.blocks {
                 let local = SCNVector3(sb.position[0], sb.position[1], sb.position[2])
                 let worldPos = local

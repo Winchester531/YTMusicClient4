@@ -16,7 +16,7 @@ final class ARViewController: NSObject {
         setup()
     }
 
-    private func setup() {
+    func setup() {
         arView.scene = gameViewModel.scene
         arView.delegate = self
         arView.automaticallyUpdatesLighting = true
