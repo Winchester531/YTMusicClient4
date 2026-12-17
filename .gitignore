@@ -18,3 +18,6 @@ apk-extract/
 _fix.py
 scripts/_probe*.py
 
+RealWorldMinecraft.xcodeproj/
+ios/build/
+ios/RealWorldMinecraft.ipa

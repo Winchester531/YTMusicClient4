@@ -1,0 +1,46 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build for iOS
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project RealWorldMinecraft.xcodeproj \
+            -scheme RealWorldMinecraft \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package IPA
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -r build/Release-iphoneos/RealWorldMinecraft.app Payload/
+          zip -r RealWorldMinecraft.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RealWorldMinecraft-ipa
+          path: ios/RealWorldMinecraft.ipa
+          retention-days: 30
