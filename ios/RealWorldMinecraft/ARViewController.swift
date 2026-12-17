@@ -1,4 +1,4 @@
-﻿import UIKit
+import UIKit
 import ARKit
 import SceneKit
 import SwiftUI
@@ -13,7 +13,6 @@ final class ARViewController: NSObject {
         self.gameViewModel = gameViewModel
         self.arView = ARSCNView(frame: .zero)
         super.init()
-        setup()
     }
 
     func setup() {
@@ -32,6 +31,10 @@ final class ARViewController: NSObject {
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
         arView.addGestureRecognizer(tap)
 
+        let longPress = UILongPressGestureRecognizer(target: self, action: #selector(handleLongPress(_:)))
+        longPress.minimumPressDuration = 0.4
+        arView.addGestureRecognizer(longPress)
+
         lastUpdate = CACurrentMediaTime()
         displayLink = CADisplayLink(target: self, selector: #selector(tick(_:)))
         displayLink?.add(to: .main, forMode: .common)
@@ -48,7 +51,27 @@ final class ARViewController: NSObject {
         let location = gesture.location(in: arView)
         let hits = arView.hitTest(location, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.all])
 
-        // Сначала проверяем, попал ли тап в блок
+        // Anchor selection mode
+        if gameViewModel.anchorSelectionMode {
+            for hit in hits {
+                let node = hit.node
+                var current = node
+                var isCharacter = false
+                var isBlock = false
+                while current.parent != nil {
+                    if current.name == "character" { isCharacter = true; break }
+                    if current.name == "block" { isBlock = true; break }
+                    current = current.parent!
+                }
+                if !isCharacter && !isBlock {
+                    gameViewModel.selectAnchor(worldPoint: hit.node.worldPosition)
+                    return
+                }
+            }
+            return
+        }
+
+        // Check block hit
         for hit in hits {
             var node = hit.node
             while node.name != "block" && node.parent != nil {
@@ -62,10 +85,9 @@ final class ARViewController: NSObject {
             }
         }
 
-        // Иначе ставим блок
+        // Place block (skip character)
         for hit in hits {
             let node = hit.node
-            // Пропускаем персонаж
             var current = node
             var isCharacter = false
             while current.parent != nil {
@@ -75,6 +97,26 @@ final class ARViewController: NSObject {
             if current.name == "character" { isCharacter = true }
             if !isCharacter {
                 gameViewModel.placeBlock(at: hit.node.worldPosition)
+                return
+            }
+        }
+    }
+
+    @objc private func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began else { return }
+        let location = gesture.location(in: arView)
+        let hits = arView.hitTest(location, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.all])
+        for hit in hits {
+            let node = hit.node
+            var current = node
+            var isCharacter = false
+            while current.parent != nil {
+                if current.name == "character" { isCharacter = true; break }
+                current = current.parent!
+            }
+            if current.name == "character" { isCharacter = true }
+            if !isCharacter {
+                gameViewModel.setTarget(worldPoint: hit.node.worldPosition)
                 return
             }
         }

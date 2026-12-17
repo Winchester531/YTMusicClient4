@@ -1,135 +1,170 @@
-﻿import SwiftUI
+import SwiftUI
 import ARKit
 import SceneKit
 
 struct ContentView: View {
     @StateObject private var gameViewModel = GameViewModel()
+    @State private var arViewController: ARViewController?
+    @State private var showWorldsList = false
+    @State private var newWorldName = ""
+    @State private var showSaveDialog = false
 
     var body: some View {
         ZStack {
-            ARViewRepresentable(gameViewModel: gameViewModel)
+            ARViewRepresentable(gameViewModel: gameViewModel, arViewController: $arViewController)
                 .ignoresSafeArea()
 
             VStack {
-                // Верхняя панель
-                VStack(spacing: 8) {
+                HStack {
                     Text("Real World Minecraft")
                         .font(.headline)
                         .foregroundColor(.white)
-                        .padding(.top, 8)
-
+                        .padding(.leading, 12)
+                    Spacer()
+                    Button("Worlds") {
+                        showWorldsList = true
+                    }
+                    .foregroundColor(.white)
+                    .padding(.trailing, 12)
+                }
+                Spacer()
+                VStack(spacing: 8) {
                     Text(gameViewModel.statusMessage)
                         .font(.caption)
-                        .foregroundColor(.white.opacity(0.9))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
+                        .foregroundColor(.white)
+                        .padding(8)
                         .background(Color.black.opacity(0.5))
                         .cornerRadius(8)
 
                     HStack {
-                        Text("Блоков: \(gameViewModel.blockCount)")
-                            .font(.caption)
-                            .foregroundColor(.white)
-                        Spacer()
-                        Text(gameViewModel.isPlaneDetected ? "Поверхность ✓" : "Сканирование…")
-                            .font(.caption)
-                            .foregroundColor(gameViewModel.isPlaneDetected ? .green : .yellow)
+                        Button("Jump") {
+                            gameViewModel.jump()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.blue)
+
+                        Button("Anchor") {
+                            gameViewModel.toggleAnchorSelection()
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.green)
+
+                        Button("Save") {
+                            showSaveDialog = true
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.orange)
+
+                        Button("Clear") {
+                            gameViewModel.clearBlocks()
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.red)
                     }
-                    .padding(.horizontal, 12)
-                }
 
-                Spacer()
-
-                // Нижняя панель
-                VStack(spacing: 10) {
-                    // Выбор типа блока
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
                             ForEach(BlockType.allCases, id: \.self) { type in
-                                Button(action: { gameViewModel.selectedBlockType = type }) {
+                                Button(action: {
+                                    gameViewModel.selectedBlockType = type
+                                }) {
                                     VStack(spacing: 2) {
-                                        RoundedRectangle(cornerRadius: 4)
+                                        Circle()
                                             .fill(Color(uiColor: type.color))
-                                            .frame(width: 32, height: 32)
-                                            .overlay(
-                                                RoundedRectangle(cornerRadius: 4)
-                                                    .stroke(gameViewModel.selectedBlockType == type ? Color.white : Color.clear, lineWidth: 2)
-                                            )
+                                            .frame(width: 24, height: 24)
                                         Text(type.displayName)
                                             .font(.system(size: 8))
                                             .foregroundColor(.white)
                                     }
+                                    .padding(6)
+                                    .background(gameViewModel.selectedBlockType == type ? Color.white.opacity(0.3) : Color.clear)
+                                    .cornerRadius(8)
                                 }
                                 .buttonStyle(.plain)
                             }
                         }
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 8)
                     }
 
-                    // Кнопки
-                    HStack(spacing: 10) {
-                        Button(action: { gameViewModel.jump() }) {
-                            Label("Прыжок", systemImage: "arrow.up.circle.fill")
-                                .font(.caption)
-                                .foregroundColor(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 10)
-                                .background(Color.blue)
-                                .cornerRadius(10)
-                        }
-                        Button(action: { gameViewModel.saveWorld() }) {
-                            Label("Сохранить", systemImage: "square.and.arrow.down")
-                                .font(.caption)
-                                .foregroundColor(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 10)
-                                .background(Color.green)
-                                .cornerRadius(10)
-                        }
-                        Button(action: { gameViewModel.loadWorld() }) {
-                            Label("Загрузить", systemImage: "arrow.clockwise")
-                                .font(.caption)
-                                .foregroundColor(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 10)
-                                .background(Color.orange)
-                                .cornerRadius(10)
-                        }
-                        Button(action: { gameViewModel.clearBlocks() }) {
-                            Label("Очистить", systemImage: "trash")
-                                .font(.caption)
-                                .foregroundColor(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 10)
-                                .background(Color.red)
-                                .cornerRadius(10)
-                        }
-                    }
-                    .padding(.horizontal, 12)
-
-                    Text("Тап по плоскости — поставить блок • Тап по блоку — разрушить")
-                        .font(.system(size: 10))
-                        .foregroundColor(.white.opacity(0.7))
-                        .padding(.bottom, 8)
+                    Text("Blocks: \(gameViewModel.blockCount)")
+                        .font(.caption)
+                        .foregroundColor(.white)
                 }
-                .padding(.bottom, 4)
+                .padding(.horizontal, 8)
+                .padding(.bottom, 8)
+            }
+        }
+        .onAppear {
+            arViewController?.setup()
+        }
+        .sheet(isPresented: $showWorldsList) {
+            WorldsListView(gameViewModel: gameViewModel, isPresented: $showWorldsList)
+        }
+        .alert("Save World", isPresented: $showSaveDialog) {
+            TextField("World name", text: $newWorldName)
+            Button("Save") {
+                if !newWorldName.isEmpty {
+                    gameViewModel.saveCurrentWorld(name: newWorldName)
+
+struct ARViewRepresentable: UIViewRepresentable {
+    let gameViewModel: GameViewModel
+    @Binding var arViewController: ARViewController?
+
+    func makeUIView(context: Context) -> ARSCNView {
+        let controller = ARViewController(gameViewModel: gameViewModel)
+        arViewController = controller
+        return controller.arView
+    }
+
+    func updateUIView(_ uiView: ARSCNView, context: Context) {}
+}
+
+struct WorldsListView: View {
+    @ObservedObject var gameViewModel: GameViewModel
+    @Binding var isPresented: Bool
+
+    var body: some View {
+        NavigationView {
+            List {
+                ForEach(gameViewModel.worlds) { world in
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text(world.name)
+                                .font(.headline)
+                            Text("Blocks: \(world.blocks.count)")
+                                .font(.caption)
+                                .foregroundColor(.gray)
+                        }
+                        Spacer()
+                        Button("Load") {
+                            gameViewModel.loadWorld(world)
+                            isPresented = false
+                        }
+                        .buttonStyle(.borderedProminent)
+                        Button("Delete", role: .destructive) {
+                            gameViewModel.deleteWorld(world)
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                }
+            }
+            .navigationTitle("Worlds")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                Button("Done") {
+                    isPresented = false
+                }
             }
         }
     }
 }
 
-struct ARViewRepresentable: UIViewRepresentable {
-    let gameViewModel: GameViewModel
-
-    func makeUIView(context: Context) -> ARSCNView {
-        let view = context.coordinator.arView
-        context.coordinator.setup()
-        return view
-    }
-
-    func updateUIView(_ uiView: ARSCNView, context: Context) {}
-
-    func makeCoordinator() -> ARViewController {
-        ARViewController(gameViewModel: gameViewModel)
+                    newWorldName = ""
+                }
+            }
+            Button("Cancel", role: .cancel) {
+                newWorldName = ""
+            }
+        }
     }
 }
