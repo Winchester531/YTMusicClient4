@@ -246,13 +246,15 @@ final class GameViewModel: ObservableObject {
         let delta = simd_float3(world.x - anchorPos.x, world.y - anchorPos.y, world.z - anchorPos.z)
         let q = simd_quatf(ix: anchorQuat.x, iy: anchorQuat.y, iz: anchorQuat.z, r: anchorQuat.w)
         let inv = simd_quatf(ix: -q.imag.x, iy: -q.imag.y, iz: -q.imag.z, r: q.real)
-        let local = inv * delta
+        let m = simd_float3x3(inv)
+        let local = m * delta
         return SCNVector3(local.x, local.y, local.z)
     }
 
     private func anchorToWorld(_ local: SCNVector3, anchorPos: SCNVector3, anchorQuat: SCNQuaternion) -> SCNVector3 {
         let q = simd_quatf(ix: anchorQuat.x, iy: anchorQuat.y, iz: anchorQuat.z, r: anchorQuat.w)
-        let world = q * simd_float3(local.x, local.y, local.z)
+        let m = simd_float3x3(q)
+        let world = m * simd_float3(local.x, local.y, local.z)
         return SCNVector3(world.x + anchorPos.x, world.y + anchorPos.y, world.z + anchorPos.z)
     }
 }
