@@ -1,4 +1,4 @@
-import UIKit
+﻿import UIKit
 import ARKit
 import SceneKit
 import SwiftUI
@@ -66,15 +66,15 @@ final class ARViewController: ARSCNView {
         for hit in hits {
             let node = hit.node
             if node.name != "character" && node.name != "block" {
-                gameViewModel.placeBlock(at: hit.worldPosition)
+                gameViewModel.placeBlock(at: hit.node.worldPosition)
                 return
             }
         }
 
         let screenCenter = CGPoint(x: bounds.midX, y: bounds.midY)
-        let ray = raycast(from: screenCenter, direction: SCNVector3(0, 0, -1), length: 3, hitTestAgainstNodes: nil, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.all])
+        let ray = raycast(from: screenCenter, direction: SCNVector3(0, 0, -1), length: 3, hitTestAgainstNodes: [], options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.all])
         if let first = ray.first {
-            gameViewModel.placeBlock(at: first.worldPosition)
+            gameViewModel.placeBlock(at: first.node.worldPosition)
         }
     }
 
@@ -90,7 +90,7 @@ final class ARViewController: ARSCNView {
                 simd_float3(transform.columns.2.x, transform.columns.2.y, transform.columns.2.z)
             )
         )
-        let q = simd_quatf(from: rotation)
+        let q = simd_quatf(rotation)
         return SCNQuaternion(x: q.imag.x, y: q.imag.y, z: q.imag.z, w: q.real)
     }
 }
@@ -112,3 +112,4 @@ extension ARViewController: ARSCNViewDelegate {
         }
     }
 }
+

@@ -110,12 +110,12 @@ final class GameViewModel: ObservableObject {
         bobPhase += dt * 10
         let bob = abs(sin(bobPhase)) * 0.02
         characterNode.position = SCNVector3(characterX, characterY + bob, characterZ)
-        characterNode.rotation = SCNVector3(0, runDirection > 0 ? 0 : Float.pi, 0)
+        characterNode.rotation = SCNVector4(0, runDirection > 0 ? 0 : Float.pi, 0, 0)
 
         let swing = sin(bobPhase) * 0.6
         for child in characterNode.childNodes {
             if child.geometry is SCNCapsule {
-                child.rotation = SCNVector3(swing, 0, 0)
+                child.rotation = SCNVector4(swing, 0, 0, 0)
             }
         }
     }
@@ -154,7 +154,6 @@ final class GameViewModel: ObservableObject {
         let node = SCNNode(geometry: geo)
         node.position = pos
         node.name = "block"
-        node.userData = ["type": type.rawValue]
 
         rootNode.addChildNode(node)
         blocks.append(PlacedBlock(type: type, node: node, position: pos))
@@ -166,15 +165,13 @@ final class GameViewModel: ObservableObject {
         let scale = SCNAction.scale(to: 0.01, duration: 0.25)
         let remove = SCNAction.removeFromParentNode()
         node.runAction(.sequence([scale, remove]))
-
-        rootNode.removeChildNode(node)
         blocks.removeAll { $0.id == block.id }
         blockCount = blocks.count
         statusMessage = "Разрушен блок: \(block.type.displayName)"
     }
 
     func clearBlocks() {
-        for b in blocks { rootNode.removeChildNode(b.node) }
+        for b in blocks { b.node.removeFromParentNode() }
         blocks.removeAll()
         blockCount = 0
         statusMessage = "Мир очищен"
@@ -263,3 +260,7 @@ final class GameViewModel: ObservableObject {
         )
     }
 }
+
+
+
+
