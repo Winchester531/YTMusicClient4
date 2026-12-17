@@ -86,6 +86,7 @@ final class GameViewModel: ObservableObject {
         node.position = SCNVector3(0, characterSize / 2, 0)
         characterNode.addChildNode(node)
         characterNode.name = "character"
+    }
 
     // MARK: - Update
 
@@ -222,7 +223,7 @@ final class GameViewModel: ObservableObject {
         node.runAction(.sequence([scale, remove]))
         blocks.removeAll { $0.id == block.id }
         blockCount = blocks.count
-        statusMessage = "Broken block: \\(block.type.displayName)"
+        statusMessage = "Broken block: \(block.type.displayName)"
     }
 
     // MARK: - Anchor selection
@@ -267,7 +268,7 @@ final class GameViewModel: ObservableObject {
         worlds.append(entry)
         currentWorldName = name
         saveWorldsList()
-        statusMessage = "World \"\\(name)\" saved"
+        statusMessage = "World \"\(name)\" saved"
     }
 
     func loadWorld(_ entry: WorldEntry) {
@@ -283,13 +284,13 @@ final class GameViewModel: ObservableObject {
         velocityY = 0
         isRunning = false
         currentWorldName = entry.name
-        statusMessage = "World \"\\(entry.name)\" loaded"
+        statusMessage = "World \"\(entry.name)\" loaded"
     }
 
     func deleteWorld(_ entry: WorldEntry) {
         worlds.removeAll { $0.id == entry.id }
         saveWorldsList()
-        statusMessage = "World \"\\(entry.name)\" deleted"
+        statusMessage = "World \"\(entry.name)\" deleted"
     }
 
     // MARK: - Plane anchor
