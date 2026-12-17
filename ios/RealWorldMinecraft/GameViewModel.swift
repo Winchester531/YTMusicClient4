@@ -133,7 +133,8 @@ final class GameViewModel: ObservableObject {
 
     func placeBlock(at worldPoint: SCNVector3) {
         let size = blockSize
-        let local = rootNode.convertPosition(worldPoint, from: nil)`n        let pos = SCNVector3(local.x, local.y + size / 2, local.z)
+        let local = rootNode.convertPosition(worldPoint, from: nil)
+        let pos = SCNVector3(local.x, local.y + size / 2, local.z)
         placeBlockAtPosition(pos, type: selectedBlockType)
         statusMessage = "Поставлен блок: \(selectedBlockType.displayName)"
     }

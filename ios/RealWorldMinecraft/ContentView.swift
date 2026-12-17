@@ -122,7 +122,9 @@ struct ARViewRepresentable: UIViewRepresentable {
     let gameViewModel: GameViewModel
 
     func makeUIView(context: Context) -> ARSCNView {
-        return context.coordinator.arView
+        let view = context.coordinator.arView
+        context.coordinator.setup()
+        return view
     }
 
     func updateUIView(_ uiView: ARSCNView, context: Context) {}
