@@ -11,13 +11,6 @@ targets:
     platform: iOS
     sources:
       - RealWorldMinecraft
-    infoPlist:
-      path: RealWorldMinecraft/Info.plist
-      properties:
-        CFBundleDisplayName: RealWorld Minecraft
-        NSCameraUsageDescription: "Camera is used to see the real world and place blocks on it."
-        NSLocalNetworkUsageDescription: "Not used"
-        LSApplicationQueriesSchemes: []
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.Winchester531.RealWorldMinecraft
