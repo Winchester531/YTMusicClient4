@@ -3,36 +3,34 @@ import ARKit
 import SceneKit
 import SwiftUI
 
-final class ARViewController: ARSCNView {
+final class ARViewController: NSObject {
     let gameViewModel: GameViewModel
+    let arView: ARSCNView
     private var displayLink: CADisplayLink?
     private var lastUpdate: TimeInterval = 0
 
     init(gameViewModel: GameViewModel) {
         self.gameViewModel = gameViewModel
-        super.init(frame: .zero)
+        self.arView = ARSCNView(frame: .zero)
+        super.init()
         setup()
     }
 
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
     private func setup() {
-        scene = gameViewModel.scene
-        delegate = self
-        automaticallyUpdatesLighting = true
-        rendersContinuously = true
-        isUserInteractionEnabled = true
-        backgroundColor = .black
+        arView.scene = gameViewModel.scene
+        arView.delegate = self
+        arView.automaticallyUpdatesLighting = true
+        arView.rendersContinuously = true
+        arView.isUserInteractionEnabled = true
+        arView.backgroundColor = .black
 
         let config = ARWorldTrackingConfiguration()
         config.planeDetection = [.horizontal]
         config.isLightEstimationEnabled = true
-        session.run(config)
+        arView.session.run(config)
 
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
-        addGestureRecognizer(tap)
+        arView.addGestureRecognizer(tap)
 
         lastUpdate = CACurrentMediaTime()
         displayLink = CADisplayLink(target: self, selector: #selector(tick(_:)))
@@ -47,8 +45,8 @@ final class ARViewController: ARSCNView {
     }
 
     @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
-        let location = gesture.location(in: self)
-        let hits = hitTest(location, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.all])
+        let location = gesture.location(in: arView)
+        let hits = arView.hitTest(location, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.all])
 
         for hit in hits {
             var node = hit.node
@@ -70,7 +68,6 @@ final class ARViewController: ARSCNView {
                 return
             }
         }
-
     }
 
     deinit {
@@ -107,6 +104,3 @@ extension ARViewController: ARSCNViewDelegate {
         }
     }
 }
-
-
-

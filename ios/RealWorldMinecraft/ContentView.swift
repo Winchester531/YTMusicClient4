@@ -1,5 +1,6 @@
-import SwiftUI
+﻿import SwiftUI
 import ARKit
+import SceneKit
 
 struct ContentView: View {
     @StateObject private var gameViewModel = GameViewModel()
@@ -10,7 +11,7 @@ struct ContentView: View {
                 .ignoresSafeArea()
 
             VStack {
-                // Верхняя панель
+                // Р’РµСЂС…РЅСЏСЏ РїР°РЅРµР»СЊ
                 VStack(spacing: 8) {
                     Text("Real World Minecraft")
                         .font(.headline)
@@ -26,11 +27,11 @@ struct ContentView: View {
                         .cornerRadius(8)
 
                     HStack {
-                        Text("Блоков: \(gameViewModel.blockCount)")
+                        Text("Р‘Р»РѕРєРѕРІ: \(gameViewModel.blockCount)")
                             .font(.caption)
                             .foregroundColor(.white)
                         Spacer()
-                        Text(gameViewModel.isPlaneDetected ? "Поверхность ✓" : "Сканирование…")
+                        Text(gameViewModel.isPlaneDetected ? "РџРѕРІРµСЂС…РЅРѕСЃС‚СЊ вњ“" : "РЎРєР°РЅРёСЂРѕРІР°РЅРёРµвЂ¦")
                             .font(.caption)
                             .foregroundColor(gameViewModel.isPlaneDetected ? .green : .yellow)
                     }
@@ -39,9 +40,9 @@ struct ContentView: View {
 
                 Spacer()
 
-                // Нижняя панель
+                // РќРёР¶РЅСЏСЏ РїР°РЅРµР»СЊ
                 VStack(spacing: 10) {
-                    // Выбор типа блока
+                    // Р’С‹Р±РѕСЂ С‚РёРїР° Р±Р»РѕРєР°
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
                             ForEach(BlockType.allCases, id: \.self) { type in
@@ -65,10 +66,10 @@ struct ContentView: View {
                         .padding(.horizontal, 12)
                     }
 
-                    // Кнопки
+                    // РљРЅРѕРїРєРё
                     HStack(spacing: 10) {
                         Button(action: { gameViewModel.jump() }) {
-                            Label("Прыжок", systemImage: "arrow.up.circle.fill")
+                            Label("РџСЂС‹Р¶РѕРє", systemImage: "arrow.up.circle.fill")
                                 .font(.caption)
                                 .foregroundColor(.white)
                                 .frame(maxWidth: .infinity)
@@ -77,7 +78,7 @@ struct ContentView: View {
                                 .cornerRadius(10)
                         }
                         Button(action: { gameViewModel.saveWorld() }) {
-                            Label("Сохранить", systemImage: "square.and.arrow.down")
+                            Label("РЎРѕС…СЂР°РЅРёС‚СЊ", systemImage: "square.and.arrow.down")
                                 .font(.caption)
                                 .foregroundColor(.white)
                                 .frame(maxWidth: .infinity)
@@ -86,7 +87,7 @@ struct ContentView: View {
                                 .cornerRadius(10)
                         }
                         Button(action: { gameViewModel.loadWorld() }) {
-                            Label("Загрузить", systemImage: "arrow.clockwise")
+                            Label("Р—Р°РіСЂСѓР·РёС‚СЊ", systemImage: "arrow.clockwise")
                                 .font(.caption)
                                 .foregroundColor(.white)
                                 .frame(maxWidth: .infinity)
@@ -95,7 +96,7 @@ struct ContentView: View {
                                 .cornerRadius(10)
                         }
                         Button(action: { gameViewModel.clearBlocks() }) {
-                            Label("Очистить", systemImage: "trash")
+                            Label("РћС‡РёСЃС‚РёС‚СЊ", systemImage: "trash")
                                 .font(.caption)
                                 .foregroundColor(.white)
                                 .frame(maxWidth: .infinity)
@@ -106,7 +107,7 @@ struct ContentView: View {
                     }
                     .padding(.horizontal, 12)
 
-                    Text("Тап по плоскости — поставить блок • Тап по блоку — разрушить")
+                    Text("РўР°Рї РїРѕ РїР»РѕСЃРєРѕСЃС‚Рё вЂ” РїРѕСЃС‚Р°РІРёС‚СЊ Р±Р»РѕРє вЂў РўР°Рї РїРѕ Р±Р»РѕРєСѓ вЂ” СЂР°Р·СЂСѓС€РёС‚СЊ")
                         .font(.system(size: 10))
                         .foregroundColor(.white.opacity(0.7))
                         .padding(.bottom, 8)
@@ -120,10 +121,13 @@ struct ContentView: View {
 struct ARViewRepresentable: UIViewRepresentable {
     let gameViewModel: GameViewModel
 
-    func makeUIView(context: Context) -> ARViewController {
-        let controller = ARViewController(gameViewModel: gameViewModel)
-        return controller
+    func makeUIView(context: Context) -> ARSCNView {
+        return context.coordinator.arView
     }
 
-    func updateUIView(_ uiView: ARViewController, context: Context) {}
+    func updateUIView(_ uiView: ARSCNView, context: Context) {}
+
+    func makeCoordinator() -> ARViewController {
+        ARViewController(gameViewModel: gameViewModel)
+    }
 }
