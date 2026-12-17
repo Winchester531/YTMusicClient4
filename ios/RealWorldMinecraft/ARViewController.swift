@@ -71,11 +71,6 @@ final class ARViewController: ARSCNView {
             }
         }
 
-        let screenCenter = CGPoint(x: bounds.midX, y: bounds.midY)
-        let ray = raycast(from: screenCenter, direction: SCNVector3(0, 0, -1), length: 3, hitTestAgainstNodes: [], options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.all])
-        if let first = ray.first {
-            gameViewModel.placeBlock(at: first.node.worldPosition)
-        }
     }
 
     deinit {
@@ -112,4 +107,6 @@ extension ARViewController: ARSCNViewDelegate {
         }
     }
 }
+
+
 
