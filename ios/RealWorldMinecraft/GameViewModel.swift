@@ -34,7 +34,7 @@ final class GameViewModel: ObservableObject {
 
     private let blockSize: Float = 0.12
     private let radius: Float = 0.4
-    private let characterSize: Float = 0.06
+    private let characterSize: Float = 0.05
 
     init() {
         scene.rootNode.addChildNode(rootNode)
@@ -47,17 +47,37 @@ final class GameViewModel: ObservableObject {
     }
 
     private func sceneLights() -> SCNNode {
-        let light = SCNLight()
-        light.type = .omni
-        light.intensity = 1200
-        let node = SCNNode()
-        node.light = light
-        node.position = SCNVector3(0, 2, 0)
-        return node
+        let container = SCNNode()
+
+        let omni = SCNLight()
+        omni.type = .omni
+        omni.intensity = 1500
+        let omniNode = SCNNode()
+        omniNode.light = omni
+        omniNode.position = SCNVector3(0, 1.5, 0)
+        container.addChildNode(omniNode)
+
+        let dir = SCNLight()
+        dir.type = .directional
+        dir.intensity = 800
+        dir.castsShadow = false
+        let dirNode = SCNNode()
+        dirNode.light = dir
+        dirNode.rotation = SCNVector4(0, 0, 0.5, 0.866)
+        container.addChildNode(dirNode)
+
+        let ambient = SCNLight()
+        ambient.type = .ambient
+        ambient.intensity = 600
+        let ambientNode = SCNNode()
+        ambientNode.light = ambient
+        container.addChildNode(ambientNode)
+
+        return container
     }
 
     private func buildCharacter() {
-        let geo = SCNBox(width: CGFloat(characterSize), height: CGFloat(characterSize), length: CGFloat(characterSize), chamferRadius: 0.01)
+        let geo = SCNBox(width: CGFloat(characterSize), height: CGFloat(characterSize), length: CGFloat(characterSize), chamferRadius: 0.008)
         let mat = SCNMaterial()
         mat.diffuse.contents = UIColor(red: 0.2, green: 0.35, blue: 0.85, alpha: 1)
         mat.lightingModel = .lambert
@@ -66,7 +86,8 @@ final class GameViewModel: ObservableObject {
         node.position = SCNVector3(0, characterSize / 2, 0)
         characterNode.addChildNode(node)
         characterNode.name = "character"
-    }
+
+    // MARK: - Update
 
     private func buildRadius() {
         let geo = SCNCylinder(radius: CGFloat(radius), height: 0.002)
@@ -81,7 +102,6 @@ final class GameViewModel: ObservableObject {
         radiusNode.addChildNode(node)
     }
 
-    // MARK: - Update
 
     func update(deltaTime: TimeInterval) {
         let dt = Float(deltaTime)
@@ -95,11 +115,24 @@ final class GameViewModel: ObservableObject {
                 isRunning = false
             } else {
                 let speed: Float = 0.5
-                characterX += (dx / dist) * speed * dt
-                characterZ += (dz / dist) * speed * dt
-                let angle = atan2(dx, dz)
-                let q = simd_quatf(angle: angle, axis: simd_float3(0, 1, 0))
-                characterNode.rotation = SCNVector4(q.imag.x, q.imag.y, q.imag.z, q.real)
+                let step = speed * dt
+                let nx = characterX + (dx / dist) * step
+                let nz = characterZ + (dz / dist) * step
+
+                if !wouldCollide(x: nx, z: nz) {
+                    characterX = nx
+                    characterZ = nz
+                    let angle = atan2(dx, dz)
+                    let q = simd_quatf(angle: angle, axis: simd_float3(0, 1, 0))
+                    characterNode.rotation = SCNVector4(q.imag.x, q.imag.y, q.imag.z, q.real)
+                } else if !wouldCollide(x: nx, z: characterZ) {
+                    characterX = nx
+                } else if !wouldCollide(x: characterX, z: nz) {
+                    characterZ = nz
+                } else {
+                    isRunning = false
+                    statusMessage = "Blocked by wall"
+                }
             }
         }
 
@@ -115,6 +148,19 @@ final class GameViewModel: ObservableObject {
 
         characterNode.position = SCNVector3(characterX, characterY, characterZ)
         radiusNode.position = SCNVector3(characterX, 0, characterZ)
+    }
+
+    private func wouldCollide(x: Float, z: Float) -> Bool {
+        let charRadius = characterSize / 2 + 0.01
+        let blockHalf = blockSize / 2
+        for b in blocks {
+            let dx = x - b.position.x
+            let dz = z - b.position.z
+            if abs(dx) < blockHalf + charRadius && abs(dz) < blockHalf + charRadius {
+                return true
+            }
+        }
+        return false
     }
 
     func jump() {
@@ -169,20 +215,14 @@ final class GameViewModel: ObservableObject {
             statusMessage = "Too far from character"
             return
         }
+
         let node = block.node
         let scale = SCNAction.scale(to: 0.01, duration: 0.25)
         let remove = SCNAction.removeFromParentNode()
         node.runAction(.sequence([scale, remove]))
         blocks.removeAll { $0.id == block.id }
         blockCount = blocks.count
-        statusMessage = "Broken block: \(block.type.displayName)"
-    }
-
-    func clearBlocks() {
-        for b in blocks { b.node.removeFromParentNode() }
-        blocks.removeAll()
-        blockCount = 0
-        statusMessage = "World cleared"
+        statusMessage = "Broken block: \\(block.type.displayName)"
     }
 
     // MARK: - Anchor selection
@@ -227,7 +267,7 @@ final class GameViewModel: ObservableObject {
         worlds.append(entry)
         currentWorldName = name
         saveWorldsList()
-        statusMessage = "World \"\(name)\" saved"
+        statusMessage = "World \"\\(name)\" saved"
     }
 
     func loadWorld(_ entry: WorldEntry) {
@@ -243,13 +283,13 @@ final class GameViewModel: ObservableObject {
         velocityY = 0
         isRunning = false
         currentWorldName = entry.name
-        statusMessage = "World \"\(entry.name)\" loaded"
+        statusMessage = "World \"\\(entry.name)\" loaded"
     }
 
     func deleteWorld(_ entry: WorldEntry) {
         worlds.removeAll { $0.id == entry.id }
         saveWorldsList()
-        statusMessage = "World \"\(entry.name)\" deleted"
+        statusMessage = "World \"\\(entry.name)\" deleted"
     }
 
     // MARK: - Plane anchor
@@ -261,5 +301,12 @@ final class GameViewModel: ObservableObject {
         statusMessage = "Surface detected - place blocks"
         rootNode.position = position
         rootNode.rotation = SCNVector4(quaternion.x, quaternion.y, quaternion.z, quaternion.w)
+    }
+
+    func clearBlocks() {
+        for b in blocks { b.node.removeFromParentNode() }
+        blocks.removeAll()
+        blockCount = 0
+        statusMessage = "World cleared"
     }
 }

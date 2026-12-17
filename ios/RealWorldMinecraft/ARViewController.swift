@@ -21,7 +21,6 @@ final class ARViewController: NSObject {
         arView.automaticallyUpdatesLighting = true
         arView.rendersContinuously = true
         arView.isUserInteractionEnabled = true
-        arView.backgroundColor = .black
 
         let config = ARWorldTrackingConfiguration()
         config.planeDetection = [.horizontal]
@@ -49,29 +48,19 @@ final class ARViewController: NSObject {
 
     @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
         let location = gesture.location(in: arView)
-        let hits = arView.hitTest(location, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.all])
 
         // Anchor selection mode
         if gameViewModel.anchorSelectionMode {
-            for hit in hits {
-                let node = hit.node
-                var current = node
-                var isCharacter = false
-                var isBlock = false
-                while current.parent != nil {
-                    if current.name == "character" { isCharacter = true; break }
-                    if current.name == "block" { isBlock = true; break }
-                    current = current.parent!
-                }
-                if !isCharacter && !isBlock {
-                    gameViewModel.selectAnchor(worldPoint: hit.node.worldPosition)
-                    return
-                }
+            let results = arView.raycast(from: location, allowing: .existingPlane, alignment: .horizontal)
+            if let first = results.first {
+                let pos = SCNVector3(first.worldTransform.columns.3.x, first.worldTransform.columns.3.y, first.worldTransform.columns.3.z)
+                gameViewModel.selectAnchor(worldPoint: pos)
             }
             return
         }
 
         // Check block hit
+        let hits = arView.hitTest(location, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.all])
         for hit in hits {
             var node = hit.node
             while node.name != "block" && node.parent != nil {
@@ -85,40 +74,36 @@ final class ARViewController: NSObject {
             }
         }
 
-        // Place block (skip character)
-        for hit in hits {
-            let node = hit.node
-            var current = node
-            var isCharacter = false
-            while current.parent != nil {
-                if current.name == "character" { isCharacter = true; break }
-                current = current.parent!
-            }
-            if current.name == "character" { isCharacter = true }
-            if !isCharacter {
-                gameViewModel.placeBlock(at: hit.node.worldPosition)
-                return
-            }
+        // Place block at raycast point on plane
+        let results = arView.raycast(from: location, allowing: .existingPlane, alignment: .horizontal)
+        if let first = results.first {
+            let pos = SCNVector3(first.worldTransform.columns.3.x, first.worldTransform.columns.3.y, first.worldTransform.columns.3.z)
+            gameViewModel.placeBlock(at: pos)
         }
     }
 
     @objc private func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began else { return }
         let location = gesture.location(in: arView)
+
+        // Check if long press is on character
         let hits = arView.hitTest(location, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.all])
         for hit in hits {
-            let node = hit.node
-            var current = node
+            var current = hit.node
             var isCharacter = false
             while current.parent != nil {
                 if current.name == "character" { isCharacter = true; break }
                 current = current.parent!
             }
             if current.name == "character" { isCharacter = true }
-            if !isCharacter {
-                gameViewModel.setTarget(worldPoint: hit.node.worldPosition)
-                return
-            }
+            if isCharacter { return }
+        }
+
+        // Set target on plane
+        let results = arView.raycast(from: location, allowing: .existingPlane, alignment: .horizontal)
+        if let first = results.first {
+            let pos = SCNVector3(first.worldTransform.columns.3.x, first.worldTransform.columns.3.y, first.worldTransform.columns.3.z)
+            gameViewModel.setTarget(worldPoint: pos)
         }
     }
 
