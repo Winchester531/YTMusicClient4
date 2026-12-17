@@ -85,6 +85,8 @@ final class GameViewModel: ObservableObject {
         characterNode.addChildNode(leftLeg)
         characterNode.addChildNode(rightLeg)
         characterNode.name = "character"
+    }
+
     // MARK: - Обновление
 
     func update(deltaTime: TimeInterval) {
