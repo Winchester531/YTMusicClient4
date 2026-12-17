@@ -6,7 +6,7 @@ import Combine
 final class GameViewModel: ObservableObject {
     @Published var selectedBlockType: BlockType = .grass
     @Published var blockCount: Int = 0
-    @Published var statusMessage: String = "РћС‚СЃРєР°РЅРёСЂСѓР№С‚Рµ РїРѕРІРµСЂС…РЅРѕСЃС‚СЊ (СЃС‚РѕР», СЃС‚СѓР»)"
+    @Published var statusMessage: String = "Сканируйте поверхность (стол, стул)"
     @Published var isPlaneDetected: Bool = false
 
     let scene = SCNScene()
@@ -133,7 +133,7 @@ final class GameViewModel: ObservableObject {
 
     func placeBlock(at worldPoint: SCNVector3) {
         let size = blockSize
-        let pos = SCNVector3(worldPoint.x, worldPoint.y + size / 2, worldPoint.z)
+        let local = rootNode.convertPosition(worldPoint, from: nil)`n        let pos = SCNVector3(local.x, local.y + size / 2, local.z)
         placeBlockAtPosition(pos, type: selectedBlockType)
         statusMessage = "Поставлен блок: \(selectedBlockType.displayName)"
     }
@@ -187,7 +187,7 @@ final class GameViewModel: ObservableObject {
         let anchorQuat = planeAnchorQuaternion
 
         let savedBlocks = blocks.map { b -> SavedBlock in
-            let local = worldToAnchor(b.position, anchorPos: anchorPos, anchorQuat: anchorQuat)
+            let local = b.position
             return SavedBlock(type: b.type, position: [local.x, local.y, local.z])
         }
 
@@ -217,7 +217,7 @@ final class GameViewModel: ObservableObject {
 
             for sb in world.blocks {
                 let local = SCNVector3(sb.position[0], sb.position[1], sb.position[2])
-                let worldPos = anchorToWorld(local, anchorPos: anchorPos, anchorQuat: anchorQuat)
+                let worldPos = local
                 placeBlockAtPosition(worldPos, type: sb.type)
             }
 
@@ -240,6 +240,10 @@ final class GameViewModel: ObservableObject {
         planeAnchorQuaternion = quaternion
         isPlaneDetected = true
         statusMessage = "Поверхность обнаружена — можно ставить блоки"
+
+        // Перемещаем корневой узел на плоскость
+        rootNode.position = position
+        rootNode.rotation = SCNVector4(quaternion.x, quaternion.y, quaternion.z, quaternion.w)
     }
 
     private func worldToAnchor(_ world: SCNVector3, anchorPos: SCNVector3, anchorQuat: SCNQuaternion) -> SCNVector3 {
@@ -258,7 +262,3 @@ final class GameViewModel: ObservableObject {
         return SCNVector3(world.x + anchorPos.x, world.y + anchorPos.y, world.z + anchorPos.z)
     }
 }
-
-
-
-

@@ -1,4 +1,4 @@
-import Foundation
+﻿import Foundation
 import SceneKit
 import UIKit
 
@@ -6,7 +6,7 @@ struct PlacedBlock: Identifiable {
     let id = UUID()
     let type: BlockType
     var node: SCNNode
-    var position: SCNVector3 // мировые координаты (центр блока)
+    var position: SCNVector3 // локальные координаты (относительно rootNode)
 }
 
 struct SavedWorld: Codable {

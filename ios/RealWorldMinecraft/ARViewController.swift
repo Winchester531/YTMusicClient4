@@ -48,6 +48,7 @@ final class ARViewController: NSObject {
         let location = gesture.location(in: arView)
         let hits = arView.hitTest(location, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.all])
 
+        // Сначала проверяем, попал ли тап в блок
         for hit in hits {
             var node = hit.node
             while node.name != "block" && node.parent != nil {
@@ -61,9 +62,18 @@ final class ARViewController: NSObject {
             }
         }
 
+        // Иначе ставим блок
         for hit in hits {
             let node = hit.node
-            if node.name != "character" && node.name != "block" {
+            // Пропускаем персонаж
+            var current = node
+            var isCharacter = false
+            while current.parent != nil {
+                if current.name == "character" { isCharacter = true; break }
+                current = current.parent!
+            }
+            if current.name == "character" { isCharacter = true }
+            if !isCharacter {
                 gameViewModel.placeBlock(at: hit.node.worldPosition)
                 return
             }

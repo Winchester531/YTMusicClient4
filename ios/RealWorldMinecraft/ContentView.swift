@@ -11,7 +11,7 @@ struct ContentView: View {
                 .ignoresSafeArea()
 
             VStack {
-                // Р’РµСЂС…РЅСЏСЏ РїР°РЅРµР»СЊ
+                // Верхняя панель
                 VStack(spacing: 8) {
                     Text("Real World Minecraft")
                         .font(.headline)
@@ -27,11 +27,11 @@ struct ContentView: View {
                         .cornerRadius(8)
 
                     HStack {
-                        Text("Р‘Р»РѕРєРѕРІ: \(gameViewModel.blockCount)")
+                        Text("Блоков: \(gameViewModel.blockCount)")
                             .font(.caption)
                             .foregroundColor(.white)
                         Spacer()
-                        Text(gameViewModel.isPlaneDetected ? "РџРѕРІРµСЂС…РЅРѕСЃС‚СЊ вњ“" : "РЎРєР°РЅРёСЂРѕРІР°РЅРёРµвЂ¦")
+                        Text(gameViewModel.isPlaneDetected ? "Поверхность ✓" : "Сканирование…")
                             .font(.caption)
                             .foregroundColor(gameViewModel.isPlaneDetected ? .green : .yellow)
                     }
@@ -40,9 +40,9 @@ struct ContentView: View {
 
                 Spacer()
 
-                // РќРёР¶РЅСЏСЏ РїР°РЅРµР»СЊ
+                // Нижняя панель
                 VStack(spacing: 10) {
-                    // Р’С‹Р±РѕСЂ С‚РёРїР° Р±Р»РѕРєР°
+                    // Выбор типа блока
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
                             ForEach(BlockType.allCases, id: \.self) { type in
@@ -66,10 +66,10 @@ struct ContentView: View {
                         .padding(.horizontal, 12)
                     }
 
-                    // РљРЅРѕРїРєРё
+                    // Кнопки
                     HStack(spacing: 10) {
                         Button(action: { gameViewModel.jump() }) {
-                            Label("РџСЂС‹Р¶РѕРє", systemImage: "arrow.up.circle.fill")
+                            Label("Прыжок", systemImage: "arrow.up.circle.fill")
                                 .font(.caption)
                                 .foregroundColor(.white)
                                 .frame(maxWidth: .infinity)
@@ -78,7 +78,7 @@ struct ContentView: View {
                                 .cornerRadius(10)
                         }
                         Button(action: { gameViewModel.saveWorld() }) {
-                            Label("РЎРѕС…СЂР°РЅРёС‚СЊ", systemImage: "square.and.arrow.down")
+                            Label("Сохранить", systemImage: "square.and.arrow.down")
                                 .font(.caption)
                                 .foregroundColor(.white)
                                 .frame(maxWidth: .infinity)
@@ -87,7 +87,7 @@ struct ContentView: View {
                                 .cornerRadius(10)
                         }
                         Button(action: { gameViewModel.loadWorld() }) {
-                            Label("Р—Р°РіСЂСѓР·РёС‚СЊ", systemImage: "arrow.clockwise")
+                            Label("Загрузить", systemImage: "arrow.clockwise")
                                 .font(.caption)
                                 .foregroundColor(.white)
                                 .frame(maxWidth: .infinity)
@@ -96,7 +96,7 @@ struct ContentView: View {
                                 .cornerRadius(10)
                         }
                         Button(action: { gameViewModel.clearBlocks() }) {
-                            Label("РћС‡РёСЃС‚РёС‚СЊ", systemImage: "trash")
+                            Label("Очистить", systemImage: "trash")
                                 .font(.caption)
                                 .foregroundColor(.white)
                                 .frame(maxWidth: .infinity)
@@ -107,7 +107,7 @@ struct ContentView: View {
                     }
                     .padding(.horizontal, 12)
 
-                    Text("РўР°Рї РїРѕ РїР»РѕСЃРєРѕСЃС‚Рё вЂ” РїРѕСЃС‚Р°РІРёС‚СЊ Р±Р»РѕРє вЂў РўР°Рї РїРѕ Р±Р»РѕРєСѓ вЂ” СЂР°Р·СЂСѓС€РёС‚СЊ")
+                    Text("Тап по плоскости — поставить блок • Тап по блоку — разрушить")
                         .font(.system(size: 10))
                         .foregroundColor(.white.opacity(0.7))
                         .padding(.bottom, 8)
