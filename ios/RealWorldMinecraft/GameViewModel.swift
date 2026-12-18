@@ -197,6 +197,7 @@ final class GameViewModel: ObservableObject {
     }
 
     func placeBlock(at worldPoint: SCNVector3) {
+        guard rootNode.parent === scene.rootNode else { return }
         let local = rootNode.convertPosition(worldPoint, from: scene.rootNode)
         let pos = SCNVector3(local.x, local.y + blockSize / 2, local.z)
         placeBlockAtPosition(pos, type: selectedBlockType)
@@ -240,6 +241,7 @@ final class GameViewModel: ObservableObject {
     }
 
     func breakBlock(_ block: PlacedBlock) {
+        guard block.node.parent === rootNode else { return }
         let dx = block.position.x - characterX
         let dz = block.position.z - characterZ
         let dist = sqrt(dx * dx + dz * dz)

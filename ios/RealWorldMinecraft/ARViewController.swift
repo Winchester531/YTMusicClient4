@@ -104,7 +104,9 @@ final class ARViewController: NSObject, ARSessionDelegate {
         gameViewModel.update(deltaTime: dt)
     }
     @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
+        guard arView.scene != nil else { return }
         let location = gesture.location(in: arView)
+        guard location.x >= 0, location.y >= 0, location.x <= arView.bounds.width, location.y <= arView.bounds.height else { return }
 
         if gameViewModel.anchorSelectionMode {
             if let query = arView.raycastQuery(from: location, allowing: .existingPlaneInfinite, alignment: .horizontal) {
@@ -142,7 +144,9 @@ final class ARViewController: NSObject, ARSessionDelegate {
 
     @objc private func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began else { return }
+        guard arView.scene != nil else { return }
         let location = gesture.location(in: arView)
+        guard location.x >= 0, location.y >= 0, location.x <= arView.bounds.width, location.y <= arView.bounds.height else { return }
 
         let hits = arView.hitTest(location, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.all])
         for hit in hits {
