@@ -1,4 +1,4 @@
-import Foundation
+﻿import Foundation
 import SceneKit
 
 struct PlacedBlock: Identifiable {
@@ -19,8 +19,32 @@ struct WorldEntry: Identifiable, Codable {
     var blocks: [SavedBlock]
     var characterX: Float
     var characterZ: Float
+    var characterY: Float
     var anchorPosition: [Float]
     var anchorQuaternion: [Float]
+
+    init(id: UUID, name: String, blocks: [SavedBlock], characterX: Float, characterZ: Float, characterY: Float, anchorPosition: [Float], anchorQuaternion: [Float]) {
+        self.id = id
+        self.name = name
+        self.blocks = blocks
+        self.characterX = characterX
+        self.characterZ = characterZ
+        self.characterY = characterY
+        self.anchorPosition = anchorPosition
+        self.anchorQuaternion = anchorQuaternion
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        blocks = try container.decode([SavedBlock].self, forKey: .blocks)
+        characterX = try container.decode(Float.self, forKey: .characterX)
+        characterZ = try container.decode(Float.self, forKey: .characterZ)
+        characterY = try container.decodeIfPresent(Float.self, forKey: .characterY) ?? 0
+        anchorPosition = try container.decode([Float].self, forKey: .anchorPosition)
+        anchorQuaternion = try container.decode([Float].self, forKey: .anchorQuaternion)
+    }
 }
 
 final class SaveManager {

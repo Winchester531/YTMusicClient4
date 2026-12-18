@@ -1,4 +1,4 @@
-import Foundation
+﻿import Foundation
 import SceneKit
 import UIKit
 import Combine
@@ -17,6 +17,7 @@ final class GameViewModel: ObservableObject {
     let rootNode = SCNNode()
     let characterNode = SCNNode()
     let radiusNode = SCNNode()
+    let tableNode = SCNNode()
 
     private(set) var blocks: [PlacedBlock] = []
 
@@ -32,9 +33,13 @@ final class GameViewModel: ObservableObject {
     private(set) var planeAnchorPosition: SCNVector3 = SCNVector3(0, 0, 0)
     private(set) var planeAnchorQuaternion: SCNQuaternion = SCNQuaternion(x: 0, y: 0, z: 0, w: 1)
 
-    private let blockSize: Float = 0.15
+    private let blockSize: Float = 0.06
     private let radius: Float = 0.5
     private let characterSize: Float = 0.08
+    private let tableHeight: Float = 0.3
+    private let tableSize: Float = 0.3
+    private let tableX: Float = 0.4
+    private let tableZ: Float = 0.4
 
     var obstacleCheck: ((SCNVector3, SCNVector3, Float) -> Bool)?
 
@@ -47,6 +52,7 @@ final class GameViewModel: ObservableObject {
         rootNode.addChildNode(radiusNode)
         buildCharacter()
         buildRadius()
+        buildTable()
         scene.rootNode.addChildNode(sceneLights())
         loadWorldsList()
     }
@@ -78,7 +84,7 @@ final class GameViewModel: ObservableObject {
     }
 
     private func buildCharacter() {
-        let geo = SCNBox(width: CGFloat(characterSize), height: CGFloat(characterSize), length: CGFloat(characterSize), chamferRadius: 0.01)
+        let geo = SCNBox(width: CGFloat(characterSize), height: CGFloat(characterSize), length: CGFloat(characterSize), chamferRadius: 0)
         let mat = SCNMaterial()
         mat.diffuse.contents = UIColor(red: 0.3, green: 0.5, blue: 1.0, alpha: 1)
         mat.emission.contents = UIColor(red: 0.3, green: 0.5, blue: 1.0, alpha: 1)
@@ -103,6 +109,35 @@ final class GameViewModel: ObservableObject {
         node.position = SCNVector3(0, 0.002, 0)
         radiusNode.addChildNode(node)
     }
+
+    private func buildTable() {
+        let geo = SCNBox(width: CGFloat(tableSize), height: 0.03, length: CGFloat(tableSize), chamferRadius: 0)
+        let mat = SCNMaterial()
+        mat.diffuse.contents = UIColor(red: 0.55, green: 0.38, blue: 0.22, alpha: 1)
+        mat.lightingModel = .lambert
+        geo.firstMaterial = mat
+        let top = SCNNode(geometry: geo)
+        top.position = SCNVector3(tableX, tableHeight, tableZ)
+        top.name = "table"
+        tableNode.addChildNode(top)
+
+        // Ноги стола
+        let legGeo = SCNBox(width: 0.03, height: CGFloat(tableHeight), length: 0.03, chamferRadius: 0)
+        let legMat = SCNMaterial()
+        legMat.diffuse.contents = UIColor(red: 0.45, green: 0.30, blue: 0.18, alpha: 1)
+        legMat.lightingModel = .lambert
+        legGeo.firstMaterial = legMat
+        let half = tableSize / 2 - 0.02
+        let positions: [(Float, Float)] = [(-half, -half), (half, -half), (-half, half), (half, half)]
+        for (lx, lz) in positions {
+            let leg = SCNNode(geometry: legGeo)
+            leg.position = SCNVector3(tableX + lx, tableHeight / 2, tableZ + lz)
+            tableNode.addChildNode(leg)
+        }
+
+        rootNode.addChildNode(tableNode)
+    }
+
     // MARK: - Update
 
     func update(deltaTime: TimeInterval) {
@@ -144,8 +179,9 @@ final class GameViewModel: ObservableObject {
         if isJumping {
             velocityY -= 9.8 * dt
             characterY += velocityY * dt
-            if characterY <= 0 {
-                characterY = 0
+            let landY = findLandingHeight()
+            if characterY <= landY {
+                characterY = landY
                 velocityY = 0
                 isJumping = false
             }
@@ -155,6 +191,31 @@ final class GameViewModel: ObservableObject {
         radiusNode.position = SCNVector3(characterX, 0, characterZ)
     }
 
+    private func findLandingHeight() -> Float {
+        var landY: Float = 0
+
+        // Стол
+        let tableHalf = tableSize / 2
+        if abs(characterX - tableX) < tableHalf && abs(characterZ - tableZ) < tableHalf {
+            landY = max(landY, tableHeight + 0.015)
+        }
+
+        // Блоки
+        for b in blocks {
+            let dx = characterX - b.position.x
+            let dz = characterZ - b.position.z
+            let half = blockSize / 2
+            if abs(dx) < half + characterSize / 2 && abs(dz) < half + characterSize / 2 {
+                let blockTop = b.position.y + blockSize / 2
+                if blockTop > landY && characterY >= blockTop - 0.02 {
+                    landY = blockTop
+                }
+            }
+        }
+
+        return landY
+    }
+
     private func wouldCollide(x: Float, z: Float) -> Bool {
         let charRadius = characterSize / 2 + 0.01
         let blockHalf = blockSize / 2
@@ -162,6 +223,14 @@ final class GameViewModel: ObservableObject {
             let dx = x - b.position.x
             let dz = z - b.position.z
             if abs(dx) < blockHalf + charRadius && abs(dz) < blockHalf + charRadius {
+                return true
+            }
+        }
+        // Стол (коллизия по краям)
+        let tableHalf = tableSize / 2
+        if abs(x - tableX) < tableHalf + charRadius && abs(z - tableZ) < tableHalf + charRadius {
+            // Стол не блокирует, если игрок выше стола
+            if characterY < tableHeight {
                 return true
             }
         }
@@ -184,6 +253,17 @@ final class GameViewModel: ObservableObject {
 
     func jump() {
         guard !isJumping else { return }
+        // Если игрок на лестнице — поднимаемся
+        if let ladderBlock = blocks.first(where: { $0.type == .ladder && abs($0.position.x - characterX) < blockSize && abs($0.position.z - characterZ) < blockSize }) {
+            let newY = ladderBlock.position.y + blockSize
+            if newY > characterY {
+                characterY = newY
+                velocityY = 0
+                isJumping = false
+                statusMessage = "Climbed ladder"
+                return
+            }
+        }
         velocityY = 2.5
         isJumping = true
     }
@@ -200,11 +280,21 @@ final class GameViewModel: ObservableObject {
     func placeBlock(at worldPoint: SCNVector3) {
         guard rootNode.parent === scene.rootNode else { return }
         let local = rootNode.convertPosition(worldPoint, from: scene.rootNode)
-        let pos = SCNVector3(local.x, local.y + blockSize / 2, local.z)
+        // Снап к сетке
+        let snappedX = round(local.x / blockSize) * blockSize
+        let snappedZ = round(local.z / blockSize) * blockSize
+        let pos = SCNVector3(snappedX, blockSize / 2, snappedZ)
         placeBlockAtPosition(pos, type: selectedBlockType)
     }
 
     private func placeBlockAtPosition(_ pos: SCNVector3, type: BlockType) {
+        // Проверка на пересечение с существующими блоками
+        for b in blocks {
+            if abs(b.position.x - pos.x) < blockSize && abs(b.position.y - pos.y) < blockSize && abs(b.position.z - pos.z) < blockSize {
+                return
+            }
+        }
+
         let geo = Self.geometryCache[type] ?? Self.makeGeometry(for: type)
         let mat = Self.materialCache[type] ?? Self.makeMaterial(for: type)
         Self.geometryCache[type] = geo
@@ -218,17 +308,19 @@ final class GameViewModel: ObservableObject {
         rootNode.addChildNode(node)
         blocks.append(PlacedBlock(type: type, node: node, position: pos))
         blockCount = blocks.count
+        statusMessage = "Placed: \(type.displayName)"
     }
 
     private static func makeGeometry(for type: BlockType) -> SCNBox {
-        return SCNBox(width: 0.15, height: 0.15, length: 0.15, chamferRadius: 0.01)
+        return SCNBox(width: 0.06, height: 0.06, length: 0.06, chamferRadius: 0)
     }
 
     private static func makeMaterial(for type: BlockType) -> SCNMaterial {
         let mat = SCNMaterial()
-        mat.diffuse.contents = type.color
+        let texture = type.pixelTexture()
+        mat.diffuse.contents = texture
         mat.emission.contents = type.color
-        mat.emission.intensity = 0.3
+        mat.emission.intensity = 0.2
         mat.lightingModel = .lambert
         if let emissive = type.emissive {
             mat.emission.contents = emissive
@@ -296,6 +388,7 @@ final class GameViewModel: ObservableObject {
             blocks: savedBlocks,
             characterX: characterX,
             characterZ: characterZ,
+            characterY: characterY,
             anchorPosition: [planeAnchorPosition.x, planeAnchorPosition.y, planeAnchorPosition.z],
             anchorQuaternion: [planeAnchorQuaternion.x, planeAnchorQuaternion.y, planeAnchorQuaternion.z, planeAnchorQuaternion.w]
         )
@@ -319,7 +412,7 @@ final class GameViewModel: ObservableObject {
         }
         characterX = entry.characterX
         characterZ = entry.characterZ
-        characterY = 0
+        characterY = entry.characterY
         isJumping = false
         velocityY = 0
         isRunning = false
@@ -374,4 +467,3 @@ final class GameViewModel: ObservableObject {
         statusMessage = "World cleared"
     }
 }
-
