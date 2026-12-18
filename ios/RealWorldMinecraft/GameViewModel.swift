@@ -36,9 +36,10 @@ final class GameViewModel: ObservableObject {
     private let radius: Float = 0.5
     private let characterSize: Float = 0.08
 
-    /// Callback set by ARViewController to check for real-world obstacles in a direction.
-    /// Returns true if there is an obstacle within the given distance.
     var obstacleCheck: ((SCNVector3, SCNVector3, Float) -> Bool)?
+
+    private static var geometryCache: [BlockType: SCNBox] = [:]
+    private static var materialCache: [BlockType: SCNMaterial] = [:]
 
     init() {
         scene.rootNode.addChildNode(rootNode)
@@ -52,7 +53,6 @@ final class GameViewModel: ObservableObject {
 
     private func sceneLights() -> SCNNode {
         let container = SCNNode()
-
         let omni = SCNLight()
         omni.type = .omni
         omni.intensity = 4000
@@ -60,7 +60,6 @@ final class GameViewModel: ObservableObject {
         omniNode.light = omni
         omniNode.position = SCNVector3(0, 1.5, 0)
         container.addChildNode(omniNode)
-
         let dir = SCNLight()
         dir.type = .directional
         dir.intensity = 2000
@@ -69,14 +68,12 @@ final class GameViewModel: ObservableObject {
         dirNode.light = dir
         dirNode.rotation = SCNVector4(0, 0, 0.5, 0.866)
         container.addChildNode(dirNode)
-
         let ambient = SCNLight()
         ambient.type = .ambient
         ambient.intensity = 1500
         let ambientNode = SCNNode()
         ambientNode.light = ambient
         container.addChildNode(ambientNode)
-
         return container
     }
 
@@ -94,8 +91,6 @@ final class GameViewModel: ObservableObject {
         characterNode.name = "character"
     }
 
-    // MARK: - Update
-
     private func buildRadius() {
         let geo = SCNCylinder(radius: CGFloat(radius), height: 0.003)
         let mat = SCNMaterial()
@@ -108,7 +103,7 @@ final class GameViewModel: ObservableObject {
         node.position = SCNVector3(0, 0.002, 0)
         radiusNode.addChildNode(node)
     }
-
+    // MARK: - Update
 
     func update(deltaTime: TimeInterval) {
         let dt = Float(deltaTime)
@@ -126,9 +121,7 @@ final class GameViewModel: ObservableObject {
                 let nx = characterX + (dx / dist) * step
                 let nz = characterZ + (dz / dist) * step
 
-                // Check block collision
                 let blockCollide = wouldCollide(x: nx, z: nz)
-                // Check real-world obstacle collision
                 let worldCollide = checkWorldObstacle(nx: nx, nz: nz, dx: dx, dz: dz, dist: dist)
 
                 if !blockCollide && !worldCollide {
@@ -175,22 +168,16 @@ final class GameViewModel: ObservableObject {
         return false
     }
 
-    /// Checks for real-world obstacles (walls, furniture) in the direction of movement.
-    /// Uses the obstacleCheck callback set by ARViewController (raycast against ARKit planes).
     private func checkWorldObstacle(nx: Float, nz: Float, dx: Float, dz: Float, dist: Float) -> Bool {
         guard let check = obstacleCheck else { return false }
-        // Convert local position to world position
         let local = SCNVector3(nx, 0, nz)
         let world = rootNode.convertPosition(local, from: nil)
-        // Direction in world space (normalized)
         let dirLocal = SCNVector3(dx / dist, 0, dz / dist)
         var dirWorld = rootNode.convertVector(dirLocal, from: nil)
-        // Normalize the direction
         let len = sqrt(dirWorld.x * dirWorld.x + dirWorld.y * dirWorld.y + dirWorld.z * dirWorld.z)
         if len > 0 {
             dirWorld = SCNVector3(dirWorld.x / len, dirWorld.y / len, dirWorld.z / len)
         }
-        // Check ahead by a small distance (character radius + margin)
         let checkDistance: Float = characterSize / 2 + 0.05
         return check(world, dirWorld, checkDistance)
     }
@@ -216,7 +203,26 @@ final class GameViewModel: ObservableObject {
     }
 
     private func placeBlockAtPosition(_ pos: SCNVector3, type: BlockType) {
-        let geo = SCNBox(width: CGFloat(blockSize), height: CGFloat(blockSize), length: CGFloat(blockSize), chamferRadius: 0.01)
+        let geo = Self.geometryCache[type] ?? Self.makeGeometry(for: type)
+        let mat = Self.materialCache[type] ?? Self.makeMaterial(for: type)
+        Self.geometryCache[type] = geo
+        Self.materialCache[type] = mat
+
+        let node = SCNNode(geometry: geo)
+        node.position = pos
+        node.name = "block"
+        node.geometry?.firstMaterial = mat
+
+        rootNode.addChildNode(node)
+        blocks.append(PlacedBlock(type: type, node: node, position: pos))
+        blockCount = blocks.count
+    }
+
+    private static func makeGeometry(for type: BlockType) -> SCNBox {
+        return SCNBox(width: 0.15, height: 0.15, length: 0.15, chamferRadius: 0.01)
+    }
+
+    private static func makeMaterial(for type: BlockType) -> SCNMaterial {
         let mat = SCNMaterial()
         mat.diffuse.contents = type.color
         mat.emission.contents = type.color
@@ -230,15 +236,7 @@ final class GameViewModel: ObservableObject {
             mat.transparency = 0.4
             mat.isDoubleSided = true
         }
-        geo.firstMaterial = mat
-
-        let node = SCNNode(geometry: geo)
-        node.position = pos
-        node.name = "block"
-
-        rootNode.addChildNode(node)
-        blocks.append(PlacedBlock(type: type, node: node, position: pos))
-        blockCount = blocks.count
+        return mat
     }
 
     func breakBlock(_ block: PlacedBlock) {
@@ -268,7 +266,6 @@ final class GameViewModel: ObservableObject {
 
     func selectAnchor(worldPoint: SCNVector3) {
         planeAnchorPosition = worldPoint
-        // Keep the current plane quaternion (don't reset to identity)
         rootNode.position = worldPoint
         rootNode.rotation = SCNVector4(planeAnchorQuaternion.x, planeAnchorQuaternion.y, planeAnchorQuaternion.z, planeAnchorQuaternion.w)
         anchorSelectionMode = false
@@ -306,7 +303,6 @@ final class GameViewModel: ObservableObject {
 
     func loadWorld(_ entry: WorldEntry) {
         clearBlocks()
-        // Restore anchor position/rotation so blocks are placed in the right world space
         let anchorPos = SCNVector3(entry.anchorPosition[0], entry.anchorPosition[1], entry.anchorPosition[2])
         let anchorQuat = SCNQuaternion(x: entry.anchorQuaternion[0], y: entry.anchorQuaternion[1], z: entry.anchorQuaternion[2], w: entry.anchorQuaternion[3])
         planeAnchorPosition = anchorPos
@@ -335,10 +331,7 @@ final class GameViewModel: ObservableObject {
 
     // MARK: - Plane anchor
 
-    /// Places the character at a default position in front of the camera
-    /// when no plane is detected (fallback so the screen is not black).
     func setFallbackPosition() {
-        // Place rootNode in front of the camera (ARKit camera looks down -Z)
         let fallbackPos = SCNVector3(0, -0.5, -1.0)
         planeAnchorPosition = fallbackPos
         planeAnchorQuaternion = SCNQuaternion(x: 0, y: 0, z: 0, w: 1)
@@ -347,13 +340,27 @@ final class GameViewModel: ObservableObject {
         statusMessage = "No surface detected - character placed in front of camera"
     }
 
+    private var lastAnchorUpdateTime: TimeInterval = 0
+    private var lastAnchorPosition: SCNVector3 = SCNVector3(0, 0, 0)
+
     func updatePlaneAnchor(position: SCNVector3, quaternion: SCNQuaternion) {
         planeAnchorPosition = position
         planeAnchorQuaternion = quaternion
         isPlaneDetected = true
         statusMessage = "Surface detected - place blocks"
-        rootNode.position = position
-        rootNode.rotation = SCNVector4(quaternion.x, quaternion.y, quaternion.z, quaternion.w)
+
+        let now = CACurrentMediaTime()
+        let dx = position.x - lastAnchorPosition.x
+        let dy = position.y - lastAnchorPosition.y
+        let dz = position.z - lastAnchorPosition.z
+        let dist = sqrt(dx * dx + dy * dy + dz * dz)
+
+        if dist > 0.005 || (now - lastAnchorUpdateTime) > 0.1 {
+            lastAnchorPosition = position
+            lastAnchorUpdateTime = now
+            rootNode.position = position
+            rootNode.rotation = SCNVector4(quaternion.x, quaternion.y, quaternion.z, quaternion.w)
+        }
     }
 
     func clearBlocks() {
@@ -363,3 +370,4 @@ final class GameViewModel: ObservableObject {
         statusMessage = "World cleared"
     }
 }
+
