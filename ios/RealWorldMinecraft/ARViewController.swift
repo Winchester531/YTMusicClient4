@@ -45,20 +45,41 @@ final class ARViewController: NSObject, ARSessionDelegate {
 
         gameViewModel.obstacleCheck = { [weak self] origin, direction, distance in
             guard let self = self else { return false }
-            let query = ARRaycastQuery(
-                origin: simd_float3(origin.x, origin.y, origin.z),
-                direction: simd_float3(direction.x, direction.y, direction.z),
-                allowing: .existingPlaneInfinite,
-                alignment: .horizontal
-            )
-            let results = self.arView.session.raycast(query)
-            for result in results {
-                let hitPos = result.worldTransform.columns.3
-                let dx = hitPos.x - origin.x
-                let dz = hitPos.z - origin.z
-                let dist = sqrt(dx * dx + dz * dz)
-                if dist <= distance {
-                    return true
+            // Normalize direction (horizontal)
+            let len = sqrt(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z)
+            guard len > 0 else { return false }
+            let dir = simd_float3(direction.x / len, direction.y / len, direction.z / len)
+
+            // Check multiple rays: center + two side rays (character radius)
+            // to detect walls (vertical planes) and other obstacles.
+            let sideOffset: Float = 0.05
+            let sideDir = simd_float3(-dir.z, 0, dir.x) // perpendicular (horizontal)
+            let sideLen = sqrt(sideDir.x * sideDir.x + sideDir.z * sideDir.z)
+            let side = sideLen > 0 ? simd_float3(sideDir.x / sideLen, 0, sideDir.z / sideLen) : simd_float3(1, 0, 0)
+
+            let rays: [(simd_float3, simd_float3)] = [
+                (simd_float3(origin.x, origin.y, origin.z), dir),
+                (simd_float3(origin.x + side.x * sideOffset, origin.y, origin.z + side.z * sideOffset), dir),
+                (simd_float3(origin.x - side.x * sideOffset, origin.y, origin.z - side.z * sideOffset), dir)
+            ]
+
+            for (rayOrigin, rayDir) in rays {
+                let query = ARRaycastQuery(
+                    origin: rayOrigin,
+                    direction: rayDir,
+                    allowing: .existingPlaneInfinite,
+                    alignment: .any
+                )
+                let results = self.arView.session.raycast(query)
+                for result in results {
+                    let hitPos = result.worldTransform.columns.3
+                    let dx = hitPos.x - rayOrigin.x
+                    let dy = hitPos.y - rayOrigin.y
+                    let dz = hitPos.z - rayOrigin.z
+                    let dist = sqrt(dx * dx + dy * dy + dz * dz)
+                    if dist <= distance {
+                        return true
+                    }
                 }
             }
             return false
@@ -154,7 +175,7 @@ final class ARViewController: NSObject, ARSessionDelegate {
         gameViewModel.statusMessage = "AR error: \(error.localizedDescription)"
     }
 
-    func session(_ session: ARSession, didUpdateFrame frame: ARFrame) {
+    func session(_ session: ARSession, didUpdate frame: ARFrame) {
         // Cancel fallback timer once tracking is active
         if fallbackTimer != nil {
             fallbackTimer?.invalidate()
