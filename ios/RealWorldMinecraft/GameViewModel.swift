@@ -235,9 +235,9 @@ final class GameViewModel: ObservableObject {
 
     func selectAnchor(worldPoint: SCNVector3) {
         planeAnchorPosition = worldPoint
-        planeAnchorQuaternion = SCNQuaternion(x: 0, y: 0, z: 0, w: 1)
+        // Keep the current plane quaternion (don't reset to identity)
         rootNode.position = worldPoint
-        rootNode.rotation = SCNVector4(0, 0, 0, 1)
+        rootNode.rotation = SCNVector4(planeAnchorQuaternion.x, planeAnchorQuaternion.y, planeAnchorQuaternion.z, planeAnchorQuaternion.w)
         anchorSelectionMode = false
         statusMessage = "Anchor selected"
     }
@@ -273,6 +273,13 @@ final class GameViewModel: ObservableObject {
 
     func loadWorld(_ entry: WorldEntry) {
         clearBlocks()
+        // Restore anchor position/rotation so blocks are placed in the right world space
+        let anchorPos = SCNVector3(entry.anchorPosition[0], entry.anchorPosition[1], entry.anchorPosition[2])
+        let anchorQuat = SCNQuaternion(x: entry.anchorQuaternion[0], y: entry.anchorQuaternion[1], z: entry.anchorQuaternion[2], w: entry.anchorQuaternion[3])
+        planeAnchorPosition = anchorPos
+        planeAnchorQuaternion = anchorQuat
+        rootNode.position = anchorPos
+        rootNode.rotation = SCNVector4(anchorQuat.x, anchorQuat.y, anchorQuat.z, anchorQuat.w)
         for sb in entry.blocks {
             let local = SCNVector3(sb.position[0], sb.position[1], sb.position[2])
             placeBlockAtPosition(local, type: sb.type)
