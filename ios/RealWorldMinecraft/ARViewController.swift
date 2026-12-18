@@ -117,7 +117,7 @@ final class ARViewController: NSObject, ARSessionDelegate {
             return
         }
 
-        let hits = arView.hitTest(location, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.all])
+        let hits = arView.hitTest(location, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.nearest])
         for hit in hits {
             var node = hit.node
             while node.name != "block" && node.parent != nil {
@@ -144,7 +144,7 @@ final class ARViewController: NSObject, ARSessionDelegate {
         guard gesture.state == .began else { return }
         let location = gesture.location(in: arView)
 
-        let hits = arView.hitTest(location, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.all])
+        let hits = arView.hitTest(location, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.nearest])
         for hit in hits {
             var current = hit.node
             var isCharacter = false

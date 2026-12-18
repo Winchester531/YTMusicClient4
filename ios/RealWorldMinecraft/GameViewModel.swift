@@ -171,9 +171,9 @@ final class GameViewModel: ObservableObject {
     private func checkWorldObstacle(nx: Float, nz: Float, dx: Float, dz: Float, dist: Float) -> Bool {
         guard let check = obstacleCheck else { return false }
         let local = SCNVector3(nx, 0, nz)
-        let world = rootNode.convertPosition(local, from: nil)
+        let world = scene.rootNode.convertPosition(local, from: rootNode)
         let dirLocal = SCNVector3(dx / dist, 0, dz / dist)
-        var dirWorld = rootNode.convertVector(dirLocal, from: nil)
+        var dirWorld = scene.rootNode.convertVector(dirLocal, from: rootNode)
         let len = sqrt(dirWorld.x * dirWorld.x + dirWorld.y * dirWorld.y + dirWorld.z * dirWorld.z)
         if len > 0 {
             dirWorld = SCNVector3(dirWorld.x / len, dirWorld.y / len, dirWorld.z / len)
@@ -189,7 +189,7 @@ final class GameViewModel: ObservableObject {
     }
 
     func setTarget(worldPoint: SCNVector3) {
-        let local = rootNode.convertPosition(worldPoint, from: nil)
+        let local = rootNode.convertPosition(worldPoint, from: scene.rootNode)
         targetX = local.x
         targetZ = local.z
         isRunning = true
@@ -197,7 +197,7 @@ final class GameViewModel: ObservableObject {
     }
 
     func placeBlock(at worldPoint: SCNVector3) {
-        let local = rootNode.convertPosition(worldPoint, from: nil)
+        let local = rootNode.convertPosition(worldPoint, from: scene.rootNode)
         let pos = SCNVector3(local.x, local.y + blockSize / 2, local.z)
         placeBlockAtPosition(pos, type: selectedBlockType)
     }
