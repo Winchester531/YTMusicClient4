@@ -119,20 +119,6 @@ final class ARViewController: NSObject, ARSessionDelegate {
             return
         }
 
-        let hits = arView.hitTest(location, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.all])
-        for hit in hits {
-            var node = hit.node
-            while node.name != "block" && node.parent != nil {
-                node = node.parent!
-            }
-            if node.name == "block" {
-                if let block = gameViewModel.blocks.first(where: { $0.node === node }) {
-                    gameViewModel.breakBlock(block)
-                    return
-                }
-            }
-        }
-
         if let query = arView.raycastQuery(from: location, allowing: .existingPlaneInfinite, alignment: .horizontal) {
             let results = arView.session.raycast(query)
             if let first = results.first {
@@ -147,18 +133,6 @@ final class ARViewController: NSObject, ARSessionDelegate {
         guard arView.scene != nil else { return }
         let location = gesture.location(in: arView)
         guard location.x >= 0, location.y >= 0, location.x <= arView.bounds.width, location.y <= arView.bounds.height else { return }
-
-        let hits = arView.hitTest(location, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.all])
-        for hit in hits {
-            var current = hit.node
-            var isCharacter = false
-            while current.parent != nil {
-                if current.name == "character" { isCharacter = true; break }
-                current = current.parent!
-            }
-            if current.name == "character" { isCharacter = true }
-            if isCharacter { return }
-        }
 
         if let query = arView.raycastQuery(from: location, allowing: .existingPlaneInfinite, alignment: .horizontal) {
             let results = arView.session.raycast(query)
