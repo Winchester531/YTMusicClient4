@@ -3,11 +3,12 @@ import ARKit
 import SceneKit
 import SwiftUI
 
-final class ARViewController: NSObject {
+final class ARViewController: NSObject, ARSessionDelegate {
     let gameViewModel: GameViewModel
     let arView: ARSCNView
     private var displayLink: CADisplayLink?
     private var lastUpdate: TimeInterval = 0
+    private var fallbackTimer: Timer?
 
     init(gameViewModel: GameViewModel) {
         self.gameViewModel = gameViewModel
@@ -23,6 +24,7 @@ final class ARViewController: NSObject {
 
         arView.scene = gameViewModel.scene
         arView.delegate = self
+        arView.session.delegate = self
         arView.automaticallyUpdatesLighting = true
         arView.rendersContinuously = true
         arView.isUserInteractionEnabled = true
@@ -32,17 +34,24 @@ final class ARViewController: NSObject {
         config.isLightEstimationEnabled = true
         arView.session.run(config)
 
-        // Set up obstacle check callback for real-world collision detection
+        // Fallback: if no plane is detected within 4 seconds, place the character
+        // at a default position in front of the camera so the screen is not black.
+        fallbackTimer = Timer.scheduledTimer(withTimeInterval: 4.0, repeats: false) { [weak self] _ in
+            guard let self = self else { return }
+            if !self.gameViewModel.isPlaneDetected {
+                self.gameViewModel.setFallbackPosition()
+            }
+        }
+
         gameViewModel.obstacleCheck = { [weak self] origin, direction, distance in
             guard let self = self else { return false }
             let query = ARRaycastQuery(
                 origin: simd_float3(origin.x, origin.y, origin.z),
                 direction: simd_float3(direction.x, direction.y, direction.z),
-                allowingTarget: .existingPlaneInfinite,
+                allowing: .existingPlaneInfinite,
                 alignment: .horizontal
             )
             let results = self.arView.session.raycast(query)
-            // If there's a hit within the check distance, there's an obstacle
             for result in results {
                 let hitPos = result.worldTransform.columns.3
                 let dx = hitPos.x - origin.x
@@ -73,11 +82,9 @@ final class ARViewController: NSObject {
         lastUpdate = now
         gameViewModel.update(deltaTime: dt)
     }
-
     @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
         let location = gesture.location(in: arView)
 
-        // Anchor selection mode
         if gameViewModel.anchorSelectionMode {
             if let query = arView.raycastQuery(from: location, allowing: .existingPlaneInfinite, alignment: .horizontal) {
                 let results = arView.session.raycast(query)
@@ -89,7 +96,6 @@ final class ARViewController: NSObject {
             return
         }
 
-        // Check block hit
         let hits = arView.hitTest(location, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.all])
         for hit in hits {
             var node = hit.node
@@ -104,7 +110,6 @@ final class ARViewController: NSObject {
             }
         }
 
-        // Place block at raycast point on plane
         if let query = arView.raycastQuery(from: location, allowing: .existingPlaneInfinite, alignment: .horizontal) {
             let results = arView.session.raycast(query)
             if let first = results.first {
@@ -118,7 +123,6 @@ final class ARViewController: NSObject {
         guard gesture.state == .began else { return }
         let location = gesture.location(in: arView)
 
-        // Check if long press is on character
         let hits = arView.hitTest(location, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.all])
         for hit in hits {
             var current = hit.node
@@ -131,7 +135,6 @@ final class ARViewController: NSObject {
             if isCharacter { return }
         }
 
-        // Set target on plane
         if let query = arView.raycastQuery(from: location, allowing: .existingPlaneInfinite, alignment: .horizontal) {
             let results = arView.session.raycast(query)
             if let first = results.first {
@@ -143,6 +146,20 @@ final class ARViewController: NSObject {
 
     deinit {
         displayLink?.invalidate()
+        fallbackTimer?.invalidate()
+    }
+
+    // MARK: - ARSessionDelegate
+    func session(_ session: ARSession, didFailWithError error: Error) {
+        gameViewModel.statusMessage = "AR error: \(error.localizedDescription)"
+    }
+
+    func session(_ session: ARSession, didUpdateFrame frame: ARFrame) {
+        // Cancel fallback timer once tracking is active
+        if fallbackTimer != nil {
+            fallbackTimer?.invalidate()
+            fallbackTimer = nil
+        }
     }
 
     private func quaternionFromTransform(_ transform: simd_float4x4) -> SCNQuaternion {
@@ -175,3 +192,4 @@ extension ARViewController: ARSCNViewDelegate {
         }
     }
 }
+

@@ -335,6 +335,18 @@ final class GameViewModel: ObservableObject {
 
     // MARK: - Plane anchor
 
+    /// Places the character at a default position in front of the camera
+    /// when no plane is detected (fallback so the screen is not black).
+    func setFallbackPosition() {
+        // Place rootNode in front of the camera (ARKit camera looks down -Z)
+        let fallbackPos = SCNVector3(0, -0.5, -1.0)
+        planeAnchorPosition = fallbackPos
+        planeAnchorQuaternion = SCNQuaternion(x: 0, y: 0, z: 0, w: 1)
+        rootNode.position = fallbackPos
+        rootNode.rotation = SCNVector4(0, 0, 0, 1)
+        statusMessage = "No surface detected - character placed in front of camera"
+    }
+
     func updatePlaneAnchor(position: SCNVector3, quaternion: SCNQuaternion) {
         planeAnchorPosition = position
         planeAnchorQuaternion = quaternion
