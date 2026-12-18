@@ -32,9 +32,13 @@ final class GameViewModel: ObservableObject {
     private(set) var planeAnchorPosition: SCNVector3 = SCNVector3(0, 0, 0)
     private(set) var planeAnchorQuaternion: SCNQuaternion = SCNQuaternion(x: 0, y: 0, z: 0, w: 1)
 
-    private let blockSize: Float = 0.12
-    private let radius: Float = 0.4
-    private let characterSize: Float = 0.05
+    private let blockSize: Float = 0.15
+    private let radius: Float = 0.5
+    private let characterSize: Float = 0.08
+
+    /// Callback set by ARViewController to check for real-world obstacles in a direction.
+    /// Returns true if there is an obstacle within the given distance.
+    var obstacleCheck: ((SCNVector3, SCNVector3, Float) -> Bool)?
 
     init() {
         scene.rootNode.addChildNode(rootNode)
@@ -51,7 +55,7 @@ final class GameViewModel: ObservableObject {
 
         let omni = SCNLight()
         omni.type = .omni
-        omni.intensity = 1500
+        omni.intensity = 4000
         let omniNode = SCNNode()
         omniNode.light = omni
         omniNode.position = SCNVector3(0, 1.5, 0)
@@ -59,7 +63,7 @@ final class GameViewModel: ObservableObject {
 
         let dir = SCNLight()
         dir.type = .directional
-        dir.intensity = 800
+        dir.intensity = 2000
         dir.castsShadow = false
         let dirNode = SCNNode()
         dirNode.light = dir
@@ -68,7 +72,7 @@ final class GameViewModel: ObservableObject {
 
         let ambient = SCNLight()
         ambient.type = .ambient
-        ambient.intensity = 600
+        ambient.intensity = 1500
         let ambientNode = SCNNode()
         ambientNode.light = ambient
         container.addChildNode(ambientNode)
@@ -77,9 +81,11 @@ final class GameViewModel: ObservableObject {
     }
 
     private func buildCharacter() {
-        let geo = SCNBox(width: CGFloat(characterSize), height: CGFloat(characterSize), length: CGFloat(characterSize), chamferRadius: 0.008)
+        let geo = SCNBox(width: CGFloat(characterSize), height: CGFloat(characterSize), length: CGFloat(characterSize), chamferRadius: 0.01)
         let mat = SCNMaterial()
-        mat.diffuse.contents = UIColor(red: 0.2, green: 0.35, blue: 0.85, alpha: 1)
+        mat.diffuse.contents = UIColor(red: 0.3, green: 0.5, blue: 1.0, alpha: 1)
+        mat.emission.contents = UIColor(red: 0.3, green: 0.5, blue: 1.0, alpha: 1)
+        mat.emission.intensity = 0.5
         mat.lightingModel = .lambert
         geo.firstMaterial = mat
         let node = SCNNode(geometry: geo)
@@ -91,15 +97,15 @@ final class GameViewModel: ObservableObject {
     // MARK: - Update
 
     private func buildRadius() {
-        let geo = SCNCylinder(radius: CGFloat(radius), height: 0.002)
+        let geo = SCNCylinder(radius: CGFloat(radius), height: 0.003)
         let mat = SCNMaterial()
-        mat.diffuse.contents = UIColor(red: 1, green: 1, blue: 1, alpha: 0.12)
+        mat.diffuse.contents = UIColor(red: 1, green: 1, blue: 1, alpha: 0.25)
         mat.lightingModel = .constant
-        mat.transparency = 0.6
+        mat.transparency = 0.4
         mat.isDoubleSided = true
         geo.firstMaterial = mat
         let node = SCNNode(geometry: geo)
-        node.position = SCNVector3(0, 0.001, 0)
+        node.position = SCNVector3(0, 0.002, 0)
         radiusNode.addChildNode(node)
     }
 
@@ -120,15 +126,20 @@ final class GameViewModel: ObservableObject {
                 let nx = characterX + (dx / dist) * step
                 let nz = characterZ + (dz / dist) * step
 
-                if !wouldCollide(x: nx, z: nz) {
+                // Check block collision
+                let blockCollide = wouldCollide(x: nx, z: nz)
+                // Check real-world obstacle collision
+                let worldCollide = checkWorldObstacle(nx: nx, nz: nz, dx: dx, dz: dz, dist: dist)
+
+                if !blockCollide && !worldCollide {
                     characterX = nx
                     characterZ = nz
                     let angle = atan2(dx, dz)
                     let q = simd_quatf(angle: angle, axis: simd_float3(0, 1, 0))
                     characterNode.rotation = SCNVector4(q.imag.x, q.imag.y, q.imag.z, q.real)
-                } else if !wouldCollide(x: nx, z: characterZ) {
+                } else if !wouldCollide(x: nx, z: characterZ) && !checkWorldObstacle(nx: nx, nz: characterZ, dx: dx, dz: 0, dist: dist) {
                     characterX = nx
-                } else if !wouldCollide(x: characterX, z: nz) {
+                } else if !wouldCollide(x: characterX, z: nz) && !checkWorldObstacle(nx: characterX, nz: nz, dx: 0, dz: dz, dist: dist) {
                     characterZ = nz
                 } else {
                     isRunning = false
@@ -164,6 +175,26 @@ final class GameViewModel: ObservableObject {
         return false
     }
 
+    /// Checks for real-world obstacles (walls, furniture) in the direction of movement.
+    /// Uses the obstacleCheck callback set by ARViewController (raycast against ARKit planes).
+    private func checkWorldObstacle(nx: Float, nz: Float, dx: Float, dz: Float, dist: Float) -> Bool {
+        guard let check = obstacleCheck else { return false }
+        // Convert local position to world position
+        let local = SCNVector3(nx, 0, nz)
+        let world = rootNode.convertPosition(local, from: nil)
+        // Direction in world space (normalized)
+        let dirLocal = SCNVector3(dx / dist, 0, dz / dist)
+        var dirWorld = rootNode.convertVector(dirLocal, from: nil)
+        // Normalize the direction
+        let len = sqrt(dirWorld.x * dirWorld.x + dirWorld.y * dirWorld.y + dirWorld.z * dirWorld.z)
+        if len > 0 {
+            dirWorld = SCNVector3(dirWorld.x / len, dirWorld.y / len, dirWorld.z / len)
+        }
+        // Check ahead by a small distance (character radius + margin)
+        let checkDistance: Float = characterSize / 2 + 0.05
+        return check(world, dirWorld, checkDistance)
+    }
+
     func jump() {
         guard !isJumping else { return }
         velocityY = 2.5
@@ -188,10 +219,12 @@ final class GameViewModel: ObservableObject {
         let geo = SCNBox(width: CGFloat(blockSize), height: CGFloat(blockSize), length: CGFloat(blockSize), chamferRadius: 0.01)
         let mat = SCNMaterial()
         mat.diffuse.contents = type.color
+        mat.emission.contents = type.color
+        mat.emission.intensity = 0.3
         mat.lightingModel = .lambert
         if let emissive = type.emissive {
             mat.emission.contents = emissive
-            mat.emission.intensity = 0.6
+            mat.emission.intensity = 0.8
         }
         if type.isTransparent {
             mat.transparency = 0.4

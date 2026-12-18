@@ -94,9 +94,6 @@ struct ContentView: View {
                 .padding(.bottom, 8)
             }
         }
-        .onAppear {
-            arViewController?.setup()
-        }
         .sheet(isPresented: $showWorldsList) {
             WorldsListView(gameViewModel: gameViewModel, isPresented: $showWorldsList)
         }
@@ -123,6 +120,7 @@ struct ARViewRepresentable: UIViewRepresentable {
     func makeUIView(context: Context) -> ARSCNView {
         let controller = ARViewController(gameViewModel: gameViewModel)
         arViewController = controller
+        controller.setup()
         return controller.arView
     }
 

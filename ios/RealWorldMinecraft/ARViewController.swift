@@ -15,7 +15,12 @@ final class ARViewController: NSObject {
         super.init()
     }
 
+    private var isSetup = false
+
     func setup() {
+        guard !isSetup else { return }
+        isSetup = true
+
         arView.scene = gameViewModel.scene
         arView.delegate = self
         arView.automaticallyUpdatesLighting = true
@@ -26,6 +31,29 @@ final class ARViewController: NSObject {
         config.planeDetection = [.horizontal]
         config.isLightEstimationEnabled = true
         arView.session.run(config)
+
+        // Set up obstacle check callback for real-world collision detection
+        gameViewModel.obstacleCheck = { [weak self] origin, direction, distance in
+            guard let self = self else { return false }
+            let query = ARRaycastQuery(
+                origin: simd_float3(origin.x, origin.y, origin.z),
+                direction: simd_float3(direction.x, direction.y, direction.z),
+                allowingTarget: .existingPlaneInfinite,
+                alignment: .horizontal
+            )
+            let results = self.arView.session.raycast(query)
+            // If there's a hit within the check distance, there's an obstacle
+            for result in results {
+                let hitPos = result.worldTransform.columns.3
+                let dx = hitPos.x - origin.x
+                let dz = hitPos.z - origin.z
+                let dist = sqrt(dx * dx + dz * dz)
+                if dist <= distance {
+                    return true
+                }
+            }
+            return false
+        }
 
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
         arView.addGestureRecognizer(tap)
