@@ -189,6 +189,7 @@ final class GameViewModel: ObservableObject {
     }
 
     func setTarget(worldPoint: SCNVector3) {
+        guard rootNode.parent === scene.rootNode else { return }
         let local = rootNode.convertPosition(worldPoint, from: scene.rootNode)
         targetX = local.x
         targetZ = local.z
@@ -267,6 +268,7 @@ final class GameViewModel: ObservableObject {
     }
 
     func selectAnchor(worldPoint: SCNVector3) {
+        guard rootNode.parent === scene.rootNode else { return }
         planeAnchorPosition = worldPoint
         rootNode.position = worldPoint
         rootNode.rotation = SCNVector4(planeAnchorQuaternion.x, planeAnchorQuaternion.y, planeAnchorQuaternion.z, planeAnchorQuaternion.w)
