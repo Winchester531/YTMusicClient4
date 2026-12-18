@@ -51,7 +51,7 @@ final class ARViewController: NSObject {
 
         // Anchor selection mode
         if gameViewModel.anchorSelectionMode {
-            if let query = arView.raycastQuery(from: location, allowing: .existingPlane, alignment: .horizontal) {
+            if let query = arView.raycastQuery(from: location, allowing: .existingPlaneInfinite, alignment: .horizontal) {
                 let results = arView.session.raycast(query)
                 if let first = results.first {
                     let pos = SCNVector3(first.worldTransform.columns.3.x, first.worldTransform.columns.3.y, first.worldTransform.columns.3.z)
@@ -77,7 +77,7 @@ final class ARViewController: NSObject {
         }
 
         // Place block at raycast point on plane
-        if let query = arView.raycastQuery(from: location, allowing: .existingPlane, alignment: .horizontal) {
+        if let query = arView.raycastQuery(from: location, allowing: .existingPlaneInfinite, alignment: .horizontal) {
             let results = arView.session.raycast(query)
             if let first = results.first {
                 let pos = SCNVector3(first.worldTransform.columns.3.x, first.worldTransform.columns.3.y, first.worldTransform.columns.3.z)
@@ -104,7 +104,7 @@ final class ARViewController: NSObject {
         }
 
         // Set target on plane
-        if let query = arView.raycastQuery(from: location, allowing: .existingPlane, alignment: .horizontal) {
+        if let query = arView.raycastQuery(from: location, allowing: .existingPlaneInfinite, alignment: .horizontal) {
             let results = arView.session.raycast(query)
             if let first = results.first {
                 let pos = SCNVector3(first.worldTransform.columns.3.x, first.worldTransform.columns.3.y, first.worldTransform.columns.3.z)
