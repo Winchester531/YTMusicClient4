@@ -1,4 +1,4 @@
-﻿// YAYTM Web Client - YouTube Music web client
+// YAYTM Web Client - YouTube Music web client
 // Uses the same unofficial Innertube API as the native app (music.youtube.com).
 
 const API_BASE = "https://music.youtube.com/youtubei/v1";

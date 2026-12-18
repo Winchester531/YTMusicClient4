@@ -1,4 +1,4 @@
-﻿name: RealWorldMinecraft
+name: RealWorldMinecraft
 options:
   bundleIdPrefix: com.Winchester531
   deploymentTarget:

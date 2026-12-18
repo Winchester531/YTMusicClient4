@@ -1,4 +1,4 @@
-﻿import Foundation
+import Foundation
 import UIKit
 
 /// 10 видов блоков

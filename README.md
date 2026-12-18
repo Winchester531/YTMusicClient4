@@ -1,4 +1,4 @@
-﻿# YAYTM — YouTube Music Web Client
+# YAYTM — YouTube Music Web Client
 
 A native-quality **web client** for YouTube Music. No ads, downloads, equalizer, background playback — all in the browser.
 

@@ -1,4 +1,4 @@
-﻿// Service Worker for YAYTM Web Client
+// Service Worker for YAYTM Web Client
 // Handles offline caching + background playback notifications
 
 const CACHE_NAME = "yaytm-v1";
