@@ -23,6 +23,10 @@ struct WorldEntry: Identifiable, Codable {
     var anchorPosition: [Float]
     var anchorQuaternion: [Float]
 
+    enum CodingKeys: String, CodingKey {
+        case id, name, blocks, characterX, characterZ, characterY, anchorPosition, anchorQuaternion
+    }
+
     init(id: UUID, name: String, blocks: [SavedBlock], characterX: Float, characterZ: Float, characterY: Float, anchorPosition: [Float], anchorQuaternion: [Float]) {
         self.id = id
         self.name = name
