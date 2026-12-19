@@ -45,6 +45,18 @@ struct WorldEntry: Identifiable, Codable {
         anchorPosition = try container.decode([Float].self, forKey: .anchorPosition)
         anchorQuaternion = try container.decode([Float].self, forKey: .anchorQuaternion)
     }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        try container.encode(blocks, forKey: .blocks)
+        try container.encode(characterX, forKey: .characterX)
+        try container.encode(characterZ, forKey: .characterZ)
+        try container.encode(characterY, forKey: .characterY)
+        try container.encode(anchorPosition, forKey: .anchorPosition)
+        try container.encode(anchorQuaternion, forKey: .anchorQuaternion)
+    }
 }
 
 final class SaveManager {
