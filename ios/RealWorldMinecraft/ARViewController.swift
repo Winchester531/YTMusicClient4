@@ -109,20 +109,12 @@ final class ARViewController: NSObject, ARSessionDelegate {
         guard location.x >= 0, location.y >= 0, location.x <= arView.bounds.width, location.y <= arView.bounds.height else { return }
 
         if gameViewModel.isBreakMode {
-            // SceneKit hitTest по блокам
-            let scene = gameViewModel.scene
-            let camera = arView.pointOfView
-            if let camera = camera {
-                let hits = scene.rootNode.hitTest(location, options: [SCNHitTestOptionKey.searchMode: SCNHitTestSearchMode.all.rawValue])
-                for hit in hits {
-                    var node: SCNNode? = hit.node
-                    while node != nil && node?.name != "block" {
-                        node = node?.parent
-                    }
-                    if let blockNode = node, let block = gameViewModel.blocks.first(where: { $0.node === blockNode }) {
-                        gameViewModel.breakBlock(block)
-                        return
-                    }
+            // Raycast по плоскости -> ближайший блок
+            if let query = arView.raycastQuery(from: location, allowing: .existingPlaneInfinite, alignment: .any) {
+                let results = arView.session.raycast(query)
+                if let first = results.first {
+                    let pos = SCNVector3(first.worldTransform.columns.3.x, first.worldTransform.columns.3.y, first.worldTransform.columns.3.z)
+                    gameViewModel.breakBlockAt(worldPoint: pos)
                 }
             }
             return
@@ -211,6 +203,7 @@ extension ARViewController: ARSCNViewDelegate {
         }
     }
 }
+
 
 
 
