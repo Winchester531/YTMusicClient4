@@ -108,17 +108,6 @@ final class ARViewController: NSObject, ARSessionDelegate {
         let location = gesture.location(in: arView)
         guard location.x >= 0, location.y >= 0, location.x <= arView.bounds.width, location.y <= arView.bounds.height else { return }
 
-        if gameViewModel.isBreakMode {
-            // Raycast по плоскости -> ближайший блок
-            if let query = arView.raycastQuery(from: location, allowing: .existingPlaneInfinite, alignment: .any) {
-                let results = arView.session.raycast(query)
-                if let first = results.first {
-                    let pos = SCNVector3(first.worldTransform.columns.3.x, first.worldTransform.columns.3.y, first.worldTransform.columns.3.z)
-                    gameViewModel.breakBlockAt(worldPoint: pos)
-                }
-            }
-            return
-        }
 
         if gameViewModel.anchorSelectionMode {
             if let query = arView.raycastQuery(from: location, allowing: .existingPlaneInfinite, alignment: .horizontal) {
@@ -203,6 +192,8 @@ extension ARViewController: ARSCNViewDelegate {
         }
     }
 }
+
+
 
 
 

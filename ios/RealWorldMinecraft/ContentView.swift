@@ -33,18 +33,41 @@ struct ContentView: View {
                 }
                 Spacer()
 
-                // Джойстик (левый нижний угол)
+                // Выбор блоков (нижняя панель)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(BlockType.allCases, id: \.self) { type in
+                            Button(action: { gameViewModel.selectedBlockType = type }) {
+                                VStack(spacing: 2) {
+                                    Circle()
+                                        .fill(Color(uiColor: type.color))
+                                        .frame(width: 28, height: 28)
+                                    Text(type.displayName)
+                                        .font(.system(size: 8))
+                                        .foregroundColor(.white)
+                                }
+                                .padding(6)
+                                .background(gameViewModel.selectedBlockType == type ? Color.white.opacity(0.4) : Color.black.opacity(0.4))
+                                .cornerRadius(8)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 4)
+                }
+
+                // Джойстик и прыжок
                 HStack {
                     JoystickView(offset: $joystickOffset, active: $joystickActive) { dx, dz in
                         gameViewModel.joystickDirection = (dx, dz)
                     }
                     .frame(width: 120, height: 120)
                     .padding(.leading, 20)
-                    .padding(.bottom, 20)
+                    .padding(.bottom, 16)
 
                     Spacer()
 
-                    // Кнопка прыжка (правый нижний угол)
                     Button(action: { gameViewModel.jump() }) {
                         Image(systemName: "figure.jump")
                             .font(.system(size: 32))
@@ -54,7 +77,7 @@ struct ContentView: View {
                             .clipShape(Circle())
                     }
                     .padding(.trailing, 20)
-                    .padding(.bottom, 20)
+                    .padding(.bottom, 16)
                 }
             }
 
@@ -67,7 +90,7 @@ struct ContentView: View {
                     .padding(8)
                     .background(Color.black.opacity(0.5))
                     .cornerRadius(8)
-                    .padding(.bottom, 150)
+                    .padding(.bottom, 160)
             }
         }
         .sheet(isPresented: $showWorldsList) {
@@ -105,11 +128,34 @@ struct JoystickView: View {
     var body: some View {
         ZStack {
             Circle()
-                .stroke(Color.white.opacity(0.4), lineWidth: 2)
-                .background(Circle().fill(Color.black.opacity(0.3)))
+                .stroke(Color.white.opacity(0.5), lineWidth: 3)
+                .background(Circle().fill(Color.black.opacity(0.4)))
+
+            // Стрелки
+            VStack {
+                Image(systemName: "arrow.up")
+                    .font(.system(size: 12))
+                    .foregroundColor(.white.opacity(0.6))
+                Spacer()
+                HStack {
+                    Image(systemName: "arrow.left")
+                        .font(.system(size: 12))
+                        .foregroundColor(.white.opacity(0.6))
+                    Spacer()
+                    Spacer()
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: 12))
+                        .foregroundColor(.white.opacity(0.6))
+                }
+                Spacer()
+                Image(systemName: "arrow.down")
+                    .font(.system(size: 12))
+                    .foregroundColor(.white.opacity(0.6))
+            }
+            .padding(8)
 
             Circle()
-                .fill(Color.white.opacity(0.8))
+                .fill(Color.white.opacity(0.9))
                 .frame(width: 40, height: 40)
                 .offset(x: knobOffset.width, y: knobOffset.height)
         }
@@ -127,7 +173,6 @@ struct JoystickView: View {
                     }
                     knobOffset = CGSize(width: dx, height: dy)
                     offset = CGSize(width: dx, height: dy)
-                    // Нормализуем: x вправо, z вперёд (вверх = вперёд)
                     let nx = Float(dx / maxDist)
                     let nz = Float(-dy / maxDist)
                     onChange(nx, nz)
@@ -168,14 +213,6 @@ struct PauseMenuView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(.green)
 
-
-                Button(action: { gameViewModel.isBreakMode.toggle() }) {
-                    Label(gameViewModel.isBreakMode ? "Режим: Ломать" : "Режим: Ставить", systemImage: gameViewModel.isBreakMode ? "hammer" : "cube")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .tint(.orange)
-
                 Button(action: { gameViewModel.toggleAnchorSelection() }) {
                     Label("Якорь", systemImage: "location")
                         .frame(maxWidth: .infinity)
@@ -203,29 +240,6 @@ struct PauseMenuView: View {
                 }
                 .buttonStyle(.bordered)
                 .tint(.red)
-
-                // Выбор типа блока
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(BlockType.allCases, id: \.self) { type in
-                            Button(action: { gameViewModel.selectedBlockType = type }) {
-                                VStack(spacing: 2) {
-                                    Circle()
-                                        .fill(Color(uiColor: type.color))
-                                        .frame(width: 24, height: 24)
-                                    Text(type.displayName)
-                                        .font(.system(size: 8))
-                                        .foregroundColor(.white)
-                                }
-                                .padding(6)
-                                .background(gameViewModel.selectedBlockType == type ? Color.white.opacity(0.3) : Color.clear)
-                                .cornerRadius(8)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.horizontal, 8)
-                }
 
                 Text("Блоков: \(gameViewModel.blockCount)")
                     .font(.caption)
@@ -300,4 +314,3 @@ struct WorldsListView: View {
         }
     }
 }
-

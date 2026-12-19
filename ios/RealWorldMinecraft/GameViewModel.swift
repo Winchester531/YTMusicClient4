@@ -13,9 +13,7 @@ final class GameViewModel: ObservableObject {
     @Published var currentWorldName: String = "No name"
     @Published var showWorldsList: Bool = false
     @Published var isPaused: Bool = false
-    @Published var isBreakMode: Bool = false
-    @Published var anchorSelected: Bool = false
-
+    @Published var anchorSelected: Bool = false\n
     let scene = SCNScene()
     let rootNode = SCNNode()
     let characterNode = SCNNode()
@@ -113,26 +111,36 @@ final class GameViewModel: ObservableObject {
         radiusNode.addChildNode(node)
     }
 
-    /// Якорь: бумажка с чёрным кружком диаметром 2 см
+    /// Якорь: бумажка с чёрным кружком диаметром 2 см (в реальности)
     private func buildAnchor() {
-        // Бумажка 10x10 см
-        let paperGeo = SCNBox(width: 0.10, height: 0.002, length: 0.10, chamferRadius: 0)
+        // Бумажка 15x15 см
+        let paperGeo = SCNBox(width: 0.15, height: 0.003, length: 0.15, chamferRadius: 0)
         let paperMat = SCNMaterial()
         paperMat.diffuse.contents = UIColor(red: 0.98, green: 0.96, blue: 0.90, alpha: 1)
         paperMat.lightingModel = .lambert
         paperGeo.firstMaterial = paperMat
         let paper = SCNNode(geometry: paperGeo)
-        paper.position = SCNVector3(0, 0.001, 0)
+        paper.position = SCNVector3(0, 0.002, 0)
 
         // Чёрный кружок 2 см
-        let circleGeo = SCNCylinder(radius: 0.01, height: 0.004)
+        let circleGeo = SCNCylinder(radius: 0.01, height: 0.006)
         let circleMat = SCNMaterial()
         circleMat.diffuse.contents = UIColor.black
         circleMat.lightingModel = .constant
         circleGeo.firstMaterial = circleMat
         let circle = SCNNode(geometry: circleGeo)
-        circle.position = SCNVector3(0, 0.004, 0)
+        circle.position = SCNVector3(0, 0.005, 0)
 
+        // Рамка бумажки
+        let borderGeo = SCNBox(width: 0.16, height: 0.001, length: 0.16, chamferRadius: 0)
+        let borderMat = SCNMaterial()
+        borderMat.diffuse.contents = UIColor(red: 0.6, green: 0.5, blue: 0.4, alpha: 1)
+        borderMat.lightingModel = .lambert
+        borderGeo.firstMaterial = borderMat
+        let border = SCNNode(geometry: borderGeo)
+        border.position = SCNVector3(0, 0.001, 0)
+
+        anchorNode.addChildNode(border)
         anchorNode.addChildNode(paper)
         anchorNode.addChildNode(circle)
         anchorNode.position = SCNVector3(0, 0, 0)
@@ -301,6 +309,14 @@ final class GameViewModel: ObservableObject {
             }
         }
         let pos = SCNVector3(snappedX, y, snappedZ)
+        // Не ставить блок в персонажа
+        let dx = pos.x - characterX
+        let dz = pos.z - characterZ
+        let dist = sqrt(dx * dx + dz * dz)
+        if dist < characterSize {
+            statusMessage = "Block would be inside character"
+            return
+        }
         placeBlockAtPosition(pos, type: selectedBlockType)
     }
 
@@ -373,9 +389,9 @@ final class GameViewModel: ObservableObject {
     func breakBlockAt(worldPoint: SCNVector3) {
         guard rootNode.parent === scene.rootNode else { return }
         let local = rootNode.convertPosition(worldPoint, from: scene.rootNode)
-        // Найти ближайший блок к точке
+        // Найти ближайший блок к точке (радиус 3x блока)
         var best: PlacedBlock?
-        var bestDist: Float = blockSize
+        var bestDist: Float = blockSize * 3
         for b in blocks {
             let dx = b.position.x - local.x
             let dy = b.position.y - local.y
@@ -518,3 +534,8 @@ final class GameViewModel: ObservableObject {
         statusMessage = "World cleared"
     }
 }
+
+
+
+
+
