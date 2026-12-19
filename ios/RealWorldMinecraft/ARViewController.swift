@@ -1,4 +1,4 @@
-import UIKit
+﻿import UIKit
 import ARKit
 import SceneKit
 import SwiftUI
@@ -108,6 +108,26 @@ final class ARViewController: NSObject, ARSessionDelegate {
         let location = gesture.location(in: arView)
         guard location.x >= 0, location.y >= 0, location.x <= arView.bounds.width, location.y <= arView.bounds.height else { return }
 
+        if gameViewModel.isBreakMode {
+            // SceneKit hitTest по блокам
+            let scene = gameViewModel.scene
+            let camera = arView.pointOfView
+            if let camera = camera {
+                let hits = scene.rootNode.hitTest(location, options: [SCNHitTestOptionKey.searchMode: SCNHitTestSearchMode.all.rawValue])
+                for hit in hits {
+                    var node: SCNNode? = hit.node
+                    while node != nil && node?.name != "block" {
+                        node = node?.parent
+                    }
+                    if let blockNode = node, let block = gameViewModel.blocks.first(where: { $0.node === blockNode }) {
+                        gameViewModel.breakBlock(block)
+                        return
+                    }
+                }
+            }
+            return
+        }
+
         if gameViewModel.anchorSelectionMode {
             if let query = arView.raycastQuery(from: location, allowing: .existingPlaneInfinite, alignment: .horizontal) {
                 let results = arView.session.raycast(query)
@@ -191,4 +211,8 @@ extension ARViewController: ARSCNViewDelegate {
         }
     }
 }
+
+
+
+
 

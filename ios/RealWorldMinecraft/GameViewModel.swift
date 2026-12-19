@@ -6,18 +6,21 @@ import Combine
 final class GameViewModel: ObservableObject {
     @Published var selectedBlockType: BlockType = .grass
     @Published var blockCount: Int = 0
-    @Published var statusMessage: String = "Scan a surface (table, chair)"
+    @Published var statusMessage: String = "Scan a surface"
     @Published var isPlaneDetected: Bool = false
     @Published var worlds: [WorldEntry] = []
     @Published var anchorSelectionMode: Bool = false
     @Published var currentWorldName: String = "No name"
     @Published var showWorldsList: Bool = false
+    @Published var isPaused: Bool = false
+    @Published var isBreakMode: Bool = false
+    @Published var anchorSelected: Bool = false
 
     let scene = SCNScene()
     let rootNode = SCNNode()
     let characterNode = SCNNode()
     let radiusNode = SCNNode()
-    let tableNode = SCNNode()
+    let anchorNode = SCNNode()
 
     private(set) var blocks: [PlacedBlock] = []
 
@@ -30,16 +33,15 @@ final class GameViewModel: ObservableObject {
     private var targetZ: Float = 0
     private var isRunning = false
 
+    /// Направление джойстика (локальные координаты, x = вправо, z = вперёд)
+    var joystickDirection: (x: Float, z: Float) = (0, 0)
+
     private(set) var planeAnchorPosition: SCNVector3 = SCNVector3(0, 0, 0)
     private(set) var planeAnchorQuaternion: SCNQuaternion = SCNQuaternion(x: 0, y: 0, z: 0, w: 1)
 
     private let blockSize: Float = 0.06
     private let radius: Float = 0.5
     private let characterSize: Float = 0.08
-    private let tableHeight: Float = 0.3
-    private let tableSize: Float = 0.3
-    private let tableX: Float = 0.4
-    private let tableZ: Float = 0.4
 
     var obstacleCheck: ((SCNVector3, SCNVector3, Float) -> Bool)?
 
@@ -50,9 +52,10 @@ final class GameViewModel: ObservableObject {
         scene.rootNode.addChildNode(rootNode)
         rootNode.addChildNode(characterNode)
         rootNode.addChildNode(radiusNode)
+        rootNode.addChildNode(anchorNode)
         buildCharacter()
         buildRadius()
-        buildTable()
+        buildAnchor()
         scene.rootNode.addChildNode(sceneLights())
         loadWorldsList()
     }
@@ -110,32 +113,29 @@ final class GameViewModel: ObservableObject {
         radiusNode.addChildNode(node)
     }
 
-    private func buildTable() {
-        let geo = SCNBox(width: CGFloat(tableSize), height: 0.03, length: CGFloat(tableSize), chamferRadius: 0)
-        let mat = SCNMaterial()
-        mat.diffuse.contents = UIColor(red: 0.55, green: 0.38, blue: 0.22, alpha: 1)
-        mat.lightingModel = .lambert
-        geo.firstMaterial = mat
-        let top = SCNNode(geometry: geo)
-        top.position = SCNVector3(tableX, tableHeight, tableZ)
-        top.name = "table"
-        tableNode.addChildNode(top)
+    /// Якорь: бумажка с чёрным кружком диаметром 2 см
+    private func buildAnchor() {
+        // Бумажка 10x10 см
+        let paperGeo = SCNBox(width: 0.10, height: 0.002, length: 0.10, chamferRadius: 0)
+        let paperMat = SCNMaterial()
+        paperMat.diffuse.contents = UIColor(red: 0.98, green: 0.96, blue: 0.90, alpha: 1)
+        paperMat.lightingModel = .lambert
+        paperGeo.firstMaterial = paperMat
+        let paper = SCNNode(geometry: paperGeo)
+        paper.position = SCNVector3(0, 0.001, 0)
 
-        // Ноги стола
-        let legGeo = SCNBox(width: 0.03, height: CGFloat(tableHeight), length: 0.03, chamferRadius: 0)
-        let legMat = SCNMaterial()
-        legMat.diffuse.contents = UIColor(red: 0.45, green: 0.30, blue: 0.18, alpha: 1)
-        legMat.lightingModel = .lambert
-        legGeo.firstMaterial = legMat
-        let half = tableSize / 2 - 0.02
-        let positions: [(Float, Float)] = [(-half, -half), (half, -half), (-half, half), (half, half)]
-        for (lx, lz) in positions {
-            let leg = SCNNode(geometry: legGeo)
-            leg.position = SCNVector3(tableX + lx, tableHeight / 2, tableZ + lz)
-            tableNode.addChildNode(leg)
-        }
+        // Чёрный кружок 2 см
+        let circleGeo = SCNCylinder(radius: 0.01, height: 0.004)
+        let circleMat = SCNMaterial()
+        circleMat.diffuse.contents = UIColor.black
+        circleMat.lightingModel = .constant
+        circleGeo.firstMaterial = circleMat
+        let circle = SCNNode(geometry: circleGeo)
+        circle.position = SCNVector3(0, 0.004, 0)
 
-        rootNode.addChildNode(tableNode)
+        anchorNode.addChildNode(paper)
+        anchorNode.addChildNode(circle)
+        anchorNode.position = SCNVector3(0, 0, 0)
     }
 
     // MARK: - Update
@@ -143,7 +143,25 @@ final class GameViewModel: ObservableObject {
     func update(deltaTime: TimeInterval) {
         let dt = Float(deltaTime)
         guard dt > 0 && dt < 0.1 else { return }
+        guard !isPaused else { return }
 
+        // Джойстик
+        let jx = joystickDirection.x
+        let jz = joystickDirection.z
+        let jLen = sqrt(jx * jx + jz * jz)
+        if jLen > 0.1 {
+            let nx = characterX + jx * 0.35 * dt
+            let nz = characterZ + jz * 0.35 * dt
+            if !wouldCollide(x: nx, z: nz) && !checkWorldObstacle(nx: nx, nz: nz, dx: jx, dz: jz, dist: max(jLen, 0.001)) {
+                characterX = nx
+                characterZ = nz
+                let angle = atan2(jx, jz)
+                let q = simd_quatf(angle: angle, axis: simd_float3(0, 1, 0))
+                characterNode.rotation = SCNVector4(q.imag.x, q.imag.y, q.imag.z, q.real)
+            }
+        }
+
+        // Целевое движение (тап)
         if isRunning {
             let dx = targetX - characterX
             let dz = targetZ - characterZ
@@ -194,12 +212,6 @@ final class GameViewModel: ObservableObject {
     private func findLandingHeight() -> Float {
         var landY: Float = 0
 
-        // Стол
-        let tableHalf = tableSize / 2
-        if abs(characterX - tableX) < tableHalf && abs(characterZ - tableZ) < tableHalf {
-            landY = max(landY, tableHeight + 0.015)
-        }
-
         // Блоки
         for b in blocks {
             let dx = characterX - b.position.x
@@ -223,15 +235,12 @@ final class GameViewModel: ObservableObject {
             let dx = x - b.position.x
             let dz = z - b.position.z
             if abs(dx) < blockHalf + charRadius && abs(dz) < blockHalf + charRadius {
-                return true
-            }
-        }
-        // Стол (коллизия по краям)
-        let tableHalf = tableSize / 2
-        if abs(x - tableX) < tableHalf + charRadius && abs(z - tableZ) < tableHalf + charRadius {
-            // Стол не блокирует, если игрок выше стола
-            if characterY < tableHeight {
-                return true
+                // Коллизия только если блок выше уровня игрока
+                let blockTop = b.position.y + blockSize / 2
+                let blockBottom = b.position.y - blockSize / 2
+                if characterY < blockTop - 0.01 && characterY + characterSize > blockBottom {
+                    return true
+                }
             }
         }
         return false
@@ -283,7 +292,15 @@ final class GameViewModel: ObservableObject {
         // Снап к сетке
         let snappedX = round(local.x / blockSize) * blockSize
         let snappedZ = round(local.z / blockSize) * blockSize
-        let pos = SCNVector3(snappedX, blockSize / 2, snappedZ)
+        // Высота: на верхнем блоке в этой ячейке
+        var y = blockSize / 2
+        for b in blocks {
+            if abs(b.position.x - snappedX) < blockSize && abs(b.position.z - snappedZ) < blockSize {
+                let top = b.position.y + blockSize
+                if top > y { y = top }
+            }
+        }
+        let pos = SCNVector3(snappedX, y, snappedZ)
         placeBlockAtPosition(pos, type: selectedBlockType)
     }
 
@@ -352,6 +369,30 @@ final class GameViewModel: ObservableObject {
         statusMessage = "Broken block: \(block.type.displayName)"
     }
 
+    /// Ломать блок по мировой точке (через raycast)
+    func breakBlockAt(worldPoint: SCNVector3) {
+        guard rootNode.parent === scene.rootNode else { return }
+        let local = rootNode.convertPosition(worldPoint, from: scene.rootNode)
+        // Найти ближайший блок к точке
+        var best: PlacedBlock?
+        var bestDist: Float = blockSize
+        for b in blocks {
+            let dx = b.position.x - local.x
+            let dy = b.position.y - local.y
+            let dz = b.position.z - local.z
+            let dist = sqrt(dx * dx + dy * dy + dz * dz)
+            if dist < bestDist {
+                bestDist = dist
+                best = b
+            }
+        }
+        if let b = best {
+            breakBlock(b)
+        } else {
+            statusMessage = "No block there"
+        }
+    }
+
     // MARK: - Anchor selection
 
     func toggleAnchorSelection() {
@@ -362,8 +403,10 @@ final class GameViewModel: ObservableObject {
     func selectAnchor(worldPoint: SCNVector3) {
         guard rootNode.parent === scene.rootNode else { return }
         planeAnchorPosition = worldPoint
+        planeAnchorQuaternion = SCNQuaternion(x: 0, y: 0, z: 0, w: 1)
         rootNode.position = worldPoint
-        rootNode.rotation = SCNVector4(planeAnchorQuaternion.x, planeAnchorQuaternion.y, planeAnchorQuaternion.z, planeAnchorQuaternion.w)
+        rootNode.rotation = SCNVector4(0, 0, 0, 1)
+        anchorSelected = true
         anchorSelectionMode = false
         statusMessage = "Anchor selected"
     }
@@ -376,6 +419,10 @@ final class GameViewModel: ObservableObject {
 
     private func saveWorldsList() {
         SaveManager.shared.saveWorlds(worlds)
+    }
+
+    func refreshWorldsList() {
+        loadWorldsList()
     }
 
     func saveCurrentWorld(name: String) {
@@ -406,6 +453,7 @@ final class GameViewModel: ObservableObject {
         planeAnchorQuaternion = anchorQuat
         rootNode.position = anchorPos
         rootNode.rotation = SCNVector4(anchorQuat.x, anchorQuat.y, anchorQuat.z, anchorQuat.w)
+        anchorSelected = true
         for sb in entry.blocks {
             let local = SCNVector3(sb.position[0], sb.position[1], sb.position[2])
             placeBlockAtPosition(local, type: sb.type)
@@ -445,6 +493,9 @@ final class GameViewModel: ObservableObject {
         planeAnchorQuaternion = quaternion
         isPlaneDetected = true
         statusMessage = "Surface detected - place blocks"
+
+        // Якорь фиксирован — не двигаем мир при обновлении плоскости
+        guard !anchorSelected else { return }
 
         let now = CACurrentMediaTime()
         let dx = position.x - lastAnchorPosition.x
