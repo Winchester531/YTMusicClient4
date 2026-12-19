@@ -168,12 +168,6 @@ struct PauseMenuView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(.green)
 
-                Button(action: { gameViewModel.jump() }) {
-                    Label("Прыжок", systemImage: "figure.jump")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .tint(.blue)
 
                 Button(action: { gameViewModel.isBreakMode.toggle() }) {
                     Label(gameViewModel.isBreakMode ? "Режим: Ломать" : "Режим: Ставить", systemImage: gameViewModel.isBreakMode ? "hammer" : "cube")
@@ -306,3 +300,4 @@ struct WorldsListView: View {
         }
     }
 }
+
