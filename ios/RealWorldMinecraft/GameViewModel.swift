@@ -13,7 +13,7 @@ final class GameViewModel: ObservableObject {
     @Published var currentWorldName: String = "No name"
     @Published var showWorldsList: Bool = false
     @Published var isPaused: Bool = false
-    @Published var anchorSelected: Bool = false\n
+    @Published var anchorSelected: Bool = false
     let scene = SCNScene()
     let rootNode = SCNNode()
     let characterNode = SCNNode()
@@ -534,6 +534,8 @@ final class GameViewModel: ObservableObject {
         statusMessage = "World cleared"
     }
 }
+
+
 
 
 
