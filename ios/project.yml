@@ -11,12 +11,6 @@ settings:
     SWIFT_VERSION: "5.9"
     MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
-    INFOPLIST_KEY_UILaunchScreen_Generation: YES
-    INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait"
-    INFOPLIST_KEY_UIRequiresFullScreen: NO
-    INFOPLIST_KEY_NSLocalNetworkUsageDescription: "BrowSir scans your local network to find devices."
-    INFOPLIST_KEY_NSAppTransportSecurity:
-      NSAllowsArbitraryLoads: true
 
 target:
   BrowSir:
