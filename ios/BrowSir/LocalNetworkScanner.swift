@@ -1,6 +1,6 @@
 ﻿import Foundation
 import Network
-import SwiftUI\nimport Darwin
+import SwiftUI\nimport Darwin\nimport Darwin
 import Darwin
 
 struct NetworkDevice: Identifiable, Codable {
