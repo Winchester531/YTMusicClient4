@@ -1,5 +1,5 @@
 ﻿import Foundation
-import SwiftUI\nimport Darwin
+import SwiftUI
 import Darwin
 
 final class SubdomainSearcher: ObservableObject {
