@@ -1,4 +1,4 @@
-import Foundation
+﻿import Foundation
 import Network
 import SwiftUI
 
@@ -30,7 +30,7 @@ final class LocalNetworkScanner: NSObject, ObservableObject {
                 if let addr = iface.ifa_addr {
                     var hostname = [CChar](repeating: 0, count: Int(NI_MAXHOST))
                     var address = [CChar](repeating: 0, count: Int(NI_MAXHOST))
-                    if getnameinfo(addr, socklen_t(iface.ifa_addr.pointee.sa_len), &hostname, socklen_t(hostname.count), &address, socklen_t(address.count), NI_NUMERICHOST) == 0 {
+                    if getnameinfo(addr, socklen_t(MemoryLayout<sockaddr_in>.size), &hostname, socklen_t(hostname.count), &address, socklen_t(address.count), NI_NUMERICHOST) == 0 {
                         let ip = String(cString: address)
                         if ip.contains(".") && !ip.hasPrefix("127.") && !ip.hasPrefix("169.254.") {
                             addresses.append(ip)

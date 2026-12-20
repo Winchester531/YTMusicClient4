@@ -1,4 +1,4 @@
-import SwiftUI
+﻿import SwiftUI
 
 extension ContentView {
     var subdomainTab: some View {
@@ -78,7 +78,7 @@ extension ContentView {
                 Section("Ad Blocker") {
                     Toggle("Block ads", isOn: $adBlockEnabled)
                         .tint(theme.accent)
-                        .onChange(of: adBlockEnabled) { AdBlocker.shared.enabled = $0 }
+                        .onChange(of: adBlockEnabled, perform: { _ in AdBlocker.shared.enabled = adBlockEnabled })
                 }
             }
             .navigationTitle("Themes")
