@@ -1,0 +1,45 @@
+name: BrowSir
+
+options:
+  bundleIdPrefix: com.browsir
+  deploymentTarget:
+    iOS: "15.0"
+  xcodeVersion: "15.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait"
+    INFOPLIST_KEY_UIRequiresFullScreen: NO
+    INFOPLIST_KEY_NSLocalNetworkUsageDescription: "BrowSir scans your local network to find devices."
+    INFOPLIST_KEY_NSAppTransportSecurity:
+      NSAllowsArbitraryLoads: true
+
+target:
+  BrowSir:
+    type: application
+    platform: iOS
+    sources:
+      - path: BrowSir
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.browsir.app
+        PRODUCT_NAME: BrowSir
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+    info:
+      path: BrowSir/Info.plist
+      properties:
+        CFBundleDisplayName: BrowSir
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        NSLocalNetworkUsageDescription: "BrowSir scans your local network to find devices."
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIRequiresFullScreen: false
