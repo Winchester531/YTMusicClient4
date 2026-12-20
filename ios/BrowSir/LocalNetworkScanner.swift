@@ -1,6 +1,7 @@
 ﻿import Foundation
 import Network
 import SwiftUI
+import Darwin
 
 struct NetworkDevice: Identifiable, Codable {
     let id = UUID()

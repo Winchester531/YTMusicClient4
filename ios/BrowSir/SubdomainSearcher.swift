@@ -1,5 +1,6 @@
 ﻿import Foundation
 import SwiftUI
+import Darwin
 
 final class SubdomainSearcher: ObservableObject {
     @Published var results: [String] = []

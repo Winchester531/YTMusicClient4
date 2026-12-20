@@ -1,4 +1,4 @@
-import SwiftUI
+﻿import SwiftUI
 import WebKit
 
 struct BrowserView: UIViewRepresentable {
@@ -81,14 +81,6 @@ struct BrowserView: UIViewRepresentable {
 
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
             DispatchQueue.main.async { self.parent.isLoading = false }
-        }
-
-        func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-            if let url = navigationAction.request.url, AdBlocker.shared.isBlocked(url) {
-                decisionHandler(.cancel)
-            } else {
-                decisionHandler(.allow)
-            }
         }
 
         func loadFavicon(webView: WKWebView) {
