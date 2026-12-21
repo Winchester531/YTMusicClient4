@@ -1,4 +1,4 @@
-﻿import Foundation
+import Foundation
 import Network
 import SwiftUI
 import Darwin
@@ -22,7 +22,6 @@ final class LocalNetworkScanner: NSObject, ObservableObject {
 
     func currentSubnet() -> String? {
         var addresses: [String] = []
-        var interfaces = [SCNetworkInterface]()
         var ifaddr: UnsafeMutablePointer<ifaddrs>?
         if getifaddrs(&ifaddr) == 0 {
             var ptr = ifaddr
@@ -119,7 +118,7 @@ final class LocalNetworkScanner: NSObject, ObservableObject {
         let fd = socket(AF_INET, SOCK_STREAM, 0)
         guard fd >= 0 else { return false }
         defer { close(fd) }
-        var tv = timeval(tv_sec: Int(timeout), tv_usec: Int((timeout - Double(Int(timeout))) * 1_000_000))
+        var tv = timeval(tv_sec: Int(timeout), tv_usec: __darwin_suseconds_t((timeout - Double(Int(timeout))) * 1_000_000))
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
         setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
         let res = withUnsafePointer(to: &sin) { ptr in

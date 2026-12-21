@@ -15,7 +15,7 @@ struct DownloadItem: Identifiable, Codable {
     }
 }
 
-final class DownloadManager: ObservableObject {
+final class DownloadManager: NSObject, ObservableObject {
     @Published var items: [DownloadItem] = []
     private var tasks: [UUID: URLSessionDownloadTask] = [:]
     private let session: URLSession

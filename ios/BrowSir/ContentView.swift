@@ -5,23 +5,23 @@ import UIKit
 struct ContentView: View {
     @EnvironmentObject var theme: ThemeManager
     @EnvironmentObject var downloads: DownloadManager
-    @StateObject private var scanner = LocalNetworkScanner()
-    @StateObject private var subdomain = SubdomainSearcher()
+    @StateObject var scanner = LocalNetworkScanner()
+    @StateObject var subdomain = SubdomainSearcher()
 
-    @State private var url = "https://duckduckgo.com"
-    @State private var title = ""
-    @State private var favicon: UIImage?
-    @State private var canGoBack = false
-    @State private var canGoForward = false
-    @State private var isLoading = false
-    @State private var addressBarText = ""
-    @State private var tab: Tab = .browser
-    @State private var adBlockEnabled = AdBlocker.shared.enabled
-    @State private var subdomainInput = ""
-    @State private var webView: WKWebView?
-    @State private var searchEngine = SearchEngine.load()
-    @State private var showSettings = false
-    @State private var isCompact = false
+    @State var url = "https://duckduckgo.com"
+    @State var title = ""
+    @State var favicon: UIImage?
+    @State var canGoBack = false
+    @State var canGoForward = false
+    @State var isLoading = false
+    @State var addressBarText = ""
+    @State var tab: Tab = .browser
+    @State var adBlockEnabled = AdBlocker.shared.enabled
+    @State var subdomainInput = ""
+    @State var webView: WKWebView?
+    @State var searchEngine = SearchEngine.load()
+    @State var showSettings = false
+    @State var isCompact = false
 
     enum Tab: String, CaseIterable, Identifiable {
         case browser = "Browser"
@@ -271,12 +271,10 @@ struct ContentView: View {
     func clearCache() {
         if let wv = webView {
             let dataStore = wv.configuration.websiteDataStore
-            dataStore.fetchDataRecords(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes()) { records in
-                for record in records {
-                    dataStore.removeData(ofTypes: [record.dataType], for: record.displayName, modifiedSince: Date.distantPast) { }
-                }
+            Task {
+                await dataStore.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: Date.distantPast)
+                DispatchQueue.main.async { wv.reload() }
             }
-            wv.reload()
         }
     }
 }
