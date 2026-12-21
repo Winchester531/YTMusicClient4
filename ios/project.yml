@@ -6,6 +6,16 @@ options:
     iOS: "15.0"
   xcodeVersion: "15.0"
 
+schemes:
+  BrowSir:
+    build:
+      targets:
+        BrowSir: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+
 settings:
   base:
     SWIFT_VERSION: "5.9"
