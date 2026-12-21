@@ -271,9 +271,9 @@ struct ContentView: View {
     func clearCache() {
         if let wv = webView {
             let dataStore = wv.configuration.websiteDataStore
-            Task {
+            Task { @MainActor in
                 await dataStore.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: Date.distantPast)
-                DispatchQueue.main.async { wv.reload() }
+                wv.reload()
             }
         }
     }
