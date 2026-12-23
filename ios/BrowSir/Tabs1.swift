@@ -32,7 +32,7 @@ extension ContentView {
                     .padding(.vertical, 4)
                 }
                 if downloads.items.isEmpty {
-                    ContentUnavailableView("No downloads", systemImage: "arrow.down.circle", description: Text("Download files from the web"))
+                    VStack(spacing: 8) { Image(systemName: "arrow.down.circle").font(.system(size: 32)).foregroundColor(.secondary); Text("No downloads").font(.system(size: 13, weight: .medium)); Text("Download files from the web").font(.system(size: 11)).foregroundColor(.secondary) }.frame(maxWidth: .infinity, minHeight: 120)
                 }
             }
             .navigationTitle("Downloads")
@@ -87,7 +87,7 @@ extension ContentView {
                     .padding(.vertical, 4)
                 }
                 if !scanner.isScanning && scanner.devices.isEmpty {
-                    ContentUnavailableView("No devices", systemImage: "network", description: Text("Tap Scan to find devices on your network"))
+                    VStack(spacing: 8) { Image(systemName: "network").font(.system(size: 32)).foregroundColor(.secondary); Text("No devices").font(.system(size: 13, weight: .medium)); Text("Tap Scan to find devices on your network").font(.system(size: 11)).foregroundColor(.secondary) }.frame(maxWidth: .infinity, minHeight: 120)
                 }
             }
             .navigationTitle("Network")
