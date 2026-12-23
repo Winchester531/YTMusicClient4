@@ -22,6 +22,7 @@ final class DownloadManager: NSObject, ObservableObject {
     private let downloadsDir: URL
 
     override init() {
+        super.init()
         let config = URLSessionConfiguration.default
         config.isDiscretionary = false
         self.session = URLSession(configuration: config, delegate: self, delegateQueue: nil)
