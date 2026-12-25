@@ -18,8 +18,8 @@ struct DownloadItem: Identifiable, Codable {
 final class DownloadManager: NSObject, ObservableObject {
     @Published var items: [DownloadItem] = []
     private var tasks: [UUID: URLSessionDownloadTask] = [:]
-    private let session: URLSession
-    private let downloadsDir: URL
+    private var session: URLSession!
+    private var downloadsDir: URL!
 
     override init() {
         super.init()
