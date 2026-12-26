@@ -1,4 +1,4 @@
-﻿name: BrowSir
+name: BrowSir
 
 options:
   bundleIdPrefix: com.browsir
@@ -28,6 +28,8 @@ targets:
     platform: iOS
     sources:
       - path: BrowSir
+    assets:
+      - path: BrowSir/Assets.xcassets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.browsir.app

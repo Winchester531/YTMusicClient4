@@ -1,28 +1,29 @@
-﻿import SwiftUI
+import SwiftUI
 import WebKit
 
 struct ContentView: View {
     @EnvironmentObject var theme: ThemeManager
     @EnvironmentObject var downloads: DownloadManager
-    @StateObject private var scanner = LocalNetworkScanner()
-    @StateObject private var subdomain = SubdomainSearcher()
-    @State private var subdomainInput = ""
-    @State private var url = "https://duckduckgo.com"
-    @State private var addressBarText = ""
-    @State private var webView: WKWebView?
-    @State private var tab: Tab = .browser
-    @State private var adBlockEnabled = AdBlocker.shared.enabled
-    @State private var canGoBack = false
-    @State private var canGoForward = false
-    @State private var isLoading = false
-    @State private var progress = 0.0
-    @State private var showMenu = false
-    @State private var showSettings = false
-    @State private var activeTab: Tab = .browser
-    @State private var searchEngine = SearchEngine.load()
+    @StateObject var scanner = LocalNetworkScanner()
+    @StateObject var subdomain = SubdomainSearcher()
+    @StateObject var portChecker = PortChecker()
+    @State var subdomainInput = ""
+    @State var url = "https://duckduckgo.com"
+    @State var addressBarText = ""
+    @State var webView: WKWebView?
+    @State var tab: Tab = .browser
+    @State var adBlockEnabled = AdBlocker.shared.enabled
+    @State var canGoBack = false
+    @State var canGoForward = false
+    @State var isLoading = false
+    @State var progress = 0.0
+    @State var showMenu = false
+    @State var showSettings = false
+    @State var activeTab: Tab = .browser
+    @State var searchEngine = SearchEngine.load()
 
     enum Tab: String, CaseIterable {
-        case browser, downloads, network, subdomains, themes, settings
+        case browser, downloads, network, subdomains, themes, ports, settings
         var title: String {
             switch self {
             case .browser: return "Browser"
@@ -30,6 +31,7 @@ struct ContentView: View {
             case .network: return "Network"
             case .subdomains: return "Subdomains"
             case .themes: return "Themes"
+            case .ports: return "Ports"
             case .settings: return "Settings"
             }
         }
@@ -40,6 +42,7 @@ struct ContentView: View {
             case .network: return "wifi"
             case .subdomains: return "globe"
             case .themes: return "paintbrush"
+            case .ports: return "network"
             case .settings: return "gearshape"
             }
         }
@@ -91,13 +94,13 @@ struct ContentView: View {
                             .font(.system(size: 9))
                             .foregroundColor(.green)
                         TextField("Search or enter address", text: $addressBarText)
-                            .textFieldStyle(.plain)
                             .font(.system(size: isCompact ? 12 : 14))
                             .foregroundColor(.primary)
                             .onSubmit { loadURL(addressBarText, in: webView) }
                             .autocorrectionDisabled()
-                            .disableAutocapitalization(true)
+                            .textInputAutocapitalization(.never)
                             .keyboardType(.URL)
+                            .textFieldStyle(.plain)
                     }
                     .padding(.horizontal, 10)
                     .frame(height: isCompact ? 32 : 38)
@@ -180,6 +183,7 @@ addressBarText = url
                     else if activeTab == .network { networkTab }
                     else if activeTab == .subdomains { subdomainTab }
                     else if activeTab == .themes { themesTab }
+                    else if activeTab == .ports { portsTab }
                 }
                 .background(theme.background)
             }

@@ -18,7 +18,7 @@ struct BrowserView: UIViewRepresentable {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = WKWebsiteDataStore.default()
         config.preferences.isFraudulentWebsiteWarningEnabled = false
-        config.preferences.isElementFullscreenEnabled = true
+        if #available(iOS 15.4, *) { config.preferences.isElementFullscreenEnabled = true }
         let wv = WKWebView(frame: .zero, configuration: config)
         wv.navigationDelegate = context.coordinator
         wv.uiDelegate = context.coordinator
@@ -95,10 +95,6 @@ struct BrowserView: UIViewRepresentable {
                 self.parent.isLoading = false
                 self.parent.progress = 1.0
             }
-        }
-
-        func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) -> WKNavigationActionPolicy {
-            return .allow
         }
 
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
