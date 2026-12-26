@@ -24,9 +24,9 @@ final class PortChecker: ObservableObject {
         let list = ports ?? commonPorts
         results = list.map { PortResult(port: $0, isChecking: true) }
         isChecking = true
-        DispatchQueue.global(qos: .userInitiated).async {
+        DispatchQueue.global(qos: .userInitiated).async { [self] in
             for i in list.indices {
-                let open = probe(host: h, port: list[i])
+                let open = self.probe(host: h, port: list[i])
                 DispatchQueue.main.async {
                     if i < self.results.count {
                         self.results[i].isOpen = open

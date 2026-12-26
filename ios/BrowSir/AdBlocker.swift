@@ -28,7 +28,7 @@ final class AdBlocker: NSObject, WKNavigationDelegate {
         return blockedPatterns.contains { s.contains($0) }
     }
 
-    func navigation(_ navigation: WKNavigation!, didStartProvisionalNavigation navigation2: WKNavigation!) {
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         // no-op, blocking handled in decidePolicy
     }
 }

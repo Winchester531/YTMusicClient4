@@ -4,7 +4,7 @@ import SwiftUI
 import Darwin
 
 struct NetworkDevice: Identifiable, Codable {
-    let id = UUID()
+    var id = UUID()
     var host: String
     var ip: String
     var ports: [Int]
