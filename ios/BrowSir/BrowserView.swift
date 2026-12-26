@@ -1,99 +1,110 @@
-﻿import SwiftUI
+import SwiftUI
 import WebKit
 
 struct BrowserView: UIViewRepresentable {
     @Binding var url: String
-    @Binding var title: String
-    @Binding var favicon: UIImage?
     @Binding var canGoBack: Bool
     @Binding var canGoForward: Bool
     @Binding var isLoading: Bool
-    @EnvironmentObject var theme: ThemeManager
+    @Binding var progress: Double
+    var adBlockEnabled: Bool
+    var webViewRef: Binding<WKWebView?>
 
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
-        config.websiteDataStore = .default()
-        config.allowsInlineMediaPlayback = true
-        config.allowsAirPlayForMediaPlayback = true
-        let webView = WKWebView(frame: .zero, configuration: config)
-        webView.navigationDelegate = context.coordinator
-        webView.uiDelegate = context.coordinator
-        webView.allowsBackForwardNavigationGestures = true
-        webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.scrollView.showsVerticalScrollIndicator = false
-        webView.scrollView.showsHorizontalScrollIndicator = false
-        webView.allowsLinkPreview = false
-        webView.isOpaque = false
-        webView.backgroundColor = .clear
-        webView.isUserInteractionEnabled = true
-        // Enable modern web features
-        let script = WKUserScript(source: """
-            // Modern web feature shims
-            if (!window.matchMedia) { window.matchMedia = function(){ return {matches:false, addListener:function(){}, removeListener:function(){}}; }; }
-            """, injectionTime: .atDocumentStart, forMainFrameOnly: true)
-        config.userContentController.addUserScript(script)
-        return webView
+        config.websiteDataStore = WKWebsiteDataStore.default()
+        config.preferences.isFraudulentWebsiteWarningEnabled = false
+        config.preferences.isElementFullscreenEnabled = true
+        let wv = WKWebView(frame: .zero, configuration: config)
+        wv.navigationDelegate = context.coordinator
+        wv.uiDelegate = context.coordinator
+        wv.allowsBackForwardNavigationGestures = true
+        wv.backgroundColor = .clear
+        wv.isOpaque = false
+        wv.scrollView.bounces = true
+        wv.scrollView.indicatorStyle = .white
+        wv.scrollView.contentInsetAdjustmentBehavior = .never
+        context.coordinator.webView = wv
+        context.coordinator.parent.webViewRef.wrappedValue = wv
+        return wv
     }
 
-    func updateUIView(_ webView: WKWebView, context: Context) {
-        // no-op
-    }
-
-    func load(_ urlString: String, in webView: WKWebView) {
-        var s = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !s.contains("://") { s = "https://" + s }
-        guard let url = URL(string: s) else { return }
-        webView.load(URLRequest(url: url))
+    func updateUIView(_ uiView: WKWebView, context: Context) {
+        context.coordinator.parent = self
+        context.coordinator.webView = uiView
+        context.coordinator.parent.webViewRef.wrappedValue = uiView
+        if let url = URL(string: url), uiView.url == nil {
+            uiView.load(URLRequest(url: url))
+        }
     }
 
     class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
         var parent: BrowserView
-        init(_ parent: BrowserView) { self.parent = parent }
+        weak var webView: WKWebView?
+
+        init(_ parent: BrowserView) {
+            self.parent = parent
+        }
 
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-            if let url = navigationAction.request.url, AdBlocker.shared.isBlocked(url) {
+            if parent.adBlockEnabled, let url = navigationAction.request.url, AdBlocker.shared.isBlocked(url) {
                 decisionHandler(.cancel)
-            } else {
-                decisionHandler(.allow)
+                return
             }
+            decisionHandler(.allow)
         }
 
         func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-            DispatchQueue.main.async { self.parent.isLoading = true }
+            DispatchQueue.main.async {
+                self.parent.isLoading = true
+                self.parent.progress = 0.1
+            }
+        }
+
+        func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+            DispatchQueue.main.async {
+                self.parent.progress = 0.5
+            }
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             DispatchQueue.main.async {
                 self.parent.isLoading = false
-                self.parent.title = webView.title ?? ""
-                self.parent.url = webView.url?.absoluteString ?? self.parent.url
+                self.parent.progress = 1.0
                 self.parent.canGoBack = webView.canGoBack
                 self.parent.canGoForward = webView.canGoForward
-                self.loadFavicon(webView: webView)
+                if let u = webView.url?.absoluteString {
+                    self.parent.url = u
+                }
             }
         }
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-            DispatchQueue.main.async { self.parent.isLoading = false }
+            DispatchQueue.main.async {
+                self.parent.isLoading = false
+                self.parent.progress = 1.0
+            }
         }
 
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-            DispatchQueue.main.async { self.parent.isLoading = false }
-        }
-
-        func loadFavicon(webView: WKWebView) {
-            webView.evaluateJavaScript("document.querySelector('link[rel~=\"icon\"]')?.href") { [weak self] result, _ in
-                guard let self = self, let urlString = result as? String, let url = URL(string: urlString) else { return }
-                let base = webView.url?.absoluteString ?? ""
-                if let baseURL = URL(string: base), let resolved = URL(string: urlString, relativeTo: baseURL) {
-                    URLSession.shared.dataTask(with: resolved) { data, _, _ in
-                        guard let data = data, let img = UIImage(data: data) else { return }
-                        DispatchQueue.main.async { self.parent.favicon = img }
-                    }.resume()
-                }
+            DispatchQueue.main.async {
+                self.parent.isLoading = false
+                self.parent.progress = 1.0
             }
         }
+
+        func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) -> WKNavigationActionPolicy {
+            return .allow
+        }
+
+        func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+            return nil
+        }
+
+        func webViewDidClose(_ webView: WKWebView) {}
     }
 }

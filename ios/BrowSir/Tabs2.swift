@@ -30,7 +30,7 @@ extension ContentView {
                             .font(.system(size: 12, design: .monospaced))
                             .lineLimit(1)
                         Spacer()
-                        Button(action: { url = "https://" + host; addressBarText = url; loadURL(url, in: webView); tab = .browser }) {
+                        Button(action: { url = "https://" + host; addressBarText = url; loadURL(url, in: webView); activeTab = .browser }) {
                             Image(systemName: "arrow.up.right")
                                 .font(.system(size: 12))
                                 .foregroundColor(theme.accent)
@@ -87,3 +87,4 @@ extension ContentView {
         .preferredColorScheme(theme.scheme)
     }
 }
+

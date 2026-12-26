@@ -1,246 +1,252 @@
-import SwiftUI
+﻿import SwiftUI
 import WebKit
-import UIKit
 
 struct ContentView: View {
     @EnvironmentObject var theme: ThemeManager
     @EnvironmentObject var downloads: DownloadManager
-    @StateObject var scanner = LocalNetworkScanner()
-    @StateObject var subdomain = SubdomainSearcher()
+    @StateObject private var scanner = LocalNetworkScanner()
+    @StateObject private var subdomain = SubdomainSearcher()
+    @State private var subdomainInput = ""
+    @State private var url = "https://duckduckgo.com"
+    @State private var addressBarText = ""
+    @State private var webView: WKWebView?
+    @State private var tab: Tab = .browser
+    @State private var adBlockEnabled = AdBlocker.shared.enabled
+    @State private var canGoBack = false
+    @State private var canGoForward = false
+    @State private var isLoading = false
+    @State private var progress = 0.0
+    @State private var showMenu = false
+    @State private var showSettings = false
+    @State private var activeTab: Tab = .browser
+    @State private var searchEngine = SearchEngine.load()
 
-    @State var url = "https://duckduckgo.com"
-    @State var title = ""
-    @State var favicon: UIImage?
-    @State var canGoBack = false
-    @State var canGoForward = false
-    @State var isLoading = false
-    @State var addressBarText = ""
-    @State var tab: Tab = .browser
-    @State var adBlockEnabled = AdBlocker.shared.enabled
-    @State var subdomainInput = ""
-    @State var webView: WKWebView?
-    @State var searchEngine = SearchEngine.load()
-    @State var showSettings = false
-    @State var isCompact = false
-
-    enum Tab: String, CaseIterable, Identifiable {
-        case browser = "Browser"
-        case downloads = "Downloads"
-        case network = "Network"
-        case subdomain = "Subdomains"
-        case themes = "Themes"
-        var id: String { rawValue }
-        var icon: String {
+    enum Tab: String, CaseIterable {
+        case browser, downloads, network, subdomains, themes, settings
+        var title: String {
             switch self {
-            case .browser: return "globe"
-            case .downloads: return "arrow.down.circle"
-            case .network: return "network"
-            case .subdomain: return "magnifyingglass"
-            case .themes: return "paintbrush"
+            case .browser: return "Browser"
+            case .downloads: return "Downloads"
+            case .network: return "Network"
+            case .subdomains: return "Subdomains"
+            case .themes: return "Themes"
+            case .settings: return "Settings"
             }
         }
+        var icon: String {
+            switch self {
+            case .browser: return "safari"
+            case .downloads: return "arrow.down.circle"
+            case .network: return "wifi"
+            case .subdomains: return "globe"
+            case .themes: return "paintbrush"
+            case .settings: return "gearshape"
+            }
+        }
+    }
+
+    var isCompact: Bool {
+        UIDevice.current.userInterfaceIdiom == .phone
     }
 
     var body: some View {
         ZStack {
             theme.background.ignoresSafeArea()
+
             VStack(spacing: 0) {
-                header
-                Divider().background(theme.accent.opacity(0.3))
-                TabView(selection: $tab) {
-                    browserTab.tag(Tab.browser)
-                    downloadsTab.tag(Tab.downloads)
-                    networkTab.tag(Tab.network)
-                    subdomainTab.tag(Tab.subdomain)
-                    themesTab.tag(Tab.themes)
+                // Top bar
+                HStack(spacing: 6) {
+                    Button(action: { webView?.goBack() }) {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: isCompact ? 14 : 16, weight: .semibold))
+                            .frame(width: isCompact ? 30 : 36, height: isCompact ? 30 : 36)
+                            .background(Color.white.opacity(0.08))
+                            .foregroundColor(canGoBack ? .primary : .secondary)
+                            .cornerRadius(8)
+                    }
+                    .disabled(!canGoBack)
+
+                    Button(action: { webView?.goForward() }) {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: isCompact ? 14 : 16, weight: .semibold))
+                            .frame(width: isCompact ? 30 : 36, height: isCompact ? 30 : 36)
+                            .background(Color.white.opacity(0.08))
+                            .foregroundColor(canGoForward ? .primary : .secondary)
+                            .cornerRadius(8)
+                    }
+                    .disabled(!canGoForward)
+
+                    Button(action: { webView?.reload() }) {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: isCompact ? 13 : 15, weight: .semibold))
+                            .frame(width: isCompact ? 30 : 36, height: isCompact ? 30 : 36)
+                            .background(Color.white.opacity(0.08))
+                            .foregroundColor(.primary)
+                            .cornerRadius(8)
+                    }
+
+                    // Address bar
+                    HStack(spacing: 6) {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 9))
+                            .foregroundColor(.green)
+                        TextField("Search or enter address", text: $addressBarText)
+                            .textFieldStyle(.plain)
+                            .font(.system(size: isCompact ? 12 : 14))
+                            .foregroundColor(.primary)
+                            .onSubmit { loadURL(addressBarText, in: webView) }
+                            .autocorrectionDisabled()
+                            .disableAutocapitalization(true)
+                            .keyboardType(.URL)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(height: isCompact ? 32 : 38)
+                    .background(Color.white.opacity(0.10))
+                    .cornerRadius(10)
+
+                    // Three-dot menu
+                    Menu {
+                        ForEach(Tab.allCases.filter { $0 != .browser }, id: \.self) { t in
+                            Button(action: { activeTab = t }) {
+                                Label(t.title, systemImage: t.icon)
+                            }
+                        }
+                        Divider()
+                        Button(action: { showSettings = true }) {
+                            Label("Settings", systemImage: "gearshape")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: isCompact ? 16 : 18, weight: .semibold))
+                            .frame(width: isCompact ? 30 : 36, height: isCompact ? 30 : 36)
+                            .background(theme.accent)
+                            .foregroundColor(.white)
+                            .cornerRadius(8)
+                    }
                 }
-                .tabViewStyle(.page(indexDisplayMode: .never))
-                .animation(.easeInOut, value: tab)
-                bottomBar
+                .padding(.horizontal, isCompact ? 6 : 10)
+                .padding(.vertical, isCompact ? 6 : 8)
+                .background(theme.background)
+
+                // Progress bar
+                if isLoading {
+                    GeometryReader { geo in
+                        Rectangle()
+                            .fill(theme.accent)
+                            .frame(width: geo.size.width * progress)
+                    }
+                    .frame(height: 2)
+                }
+
+                // Browser
+                BrowserView(
+                    url: $url,
+                    canGoBack: $canGoBack,
+                    canGoForward: $canGoForward,
+                    isLoading: $isLoading,
+                    progress: $progress,
+                    adBlockEnabled: adBlockEnabled,
+                    webViewRef: $webView
+                )
+                .onAppear {
+addressBarText = url
+}
+                .onChange(of: url, perform: { newURL in
+                    addressBarText = newURL
+                })
+            }
+
+            // Full-screen tab overlay
+            if activeTab != .browser {
+                VStack(spacing: 0) {
+                    HStack {
+                        Button(action: { activeTab = .browser }) {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 16, weight: .semibold))
+                                .frame(width: 32, height: 32)
+                                .background(Color.white.opacity(0.10))
+                                .foregroundColor(.primary)
+                                .cornerRadius(8)
+                        }
+                        Text(activeTab.title)
+                            .font(.system(size: 16, weight: .semibold))
+                        Spacer()
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(theme.background)
+
+                    if activeTab == .downloads { downloadsTab }
+                    else if activeTab == .network { networkTab }
+                    else if activeTab == .subdomains { subdomainTab }
+                    else if activeTab == .themes { themesTab }
+                }
+                .background(theme.background)
             }
         }
         .preferredColorScheme(theme.scheme)
-        .sheet(isPresented: $showSettings) { settingsSheet }
+        .sheet(isPresented: $showSettings) {
+            settingsSheet
+        }
         .onAppear {
-            isCompact = UIDevice.current.userInterfaceIdiom == .phone
-            addressBarText = url
-            if webView == nil {
-                let wv = WKWebView(frame: .zero)
-                webView = wv
-                loadURL(url, in: wv)
-            }
+            AdBlocker.shared.enabled = adBlockEnabled
         }
+        .onChange(of: adBlockEnabled, perform: { _ in AdBlocker.shared.enabled = adBlockEnabled })
     }
 
-    var header: some View {
-        HStack(spacing: isCompact ? 6 : 10) {
-            Button(action: { webView?.goBack() }) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: isCompact ? 16 : 18, weight: .semibold))
-                    .frame(width: isCompact ? 30 : 34, height: isCompact ? 30 : 34)
-                    .background(theme.surface)
-                    .clipShape(Circle())
+    func loadURL(_ text: String, in webView: WKWebView?) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let looksLikeURL = trimmed.contains(".") && !trimmed.contains(" ") && !trimmed.contains("/") || trimmed.hasPrefix("http")
+        if looksLikeURL {
+            let withScheme = trimmed.hasPrefix("http") ? trimmed : "https://" + trimmed
+            if let u = URL(string: withScheme) {
+                self.url = withScheme
+                addressBarText = withScheme
+                webView?.load(URLRequest(url: u))
             }
-            .disabled(!canGoBack)
-            .opacity(canGoBack ? 1 : 0.35)
-
-            Button(action: { webView?.goForward() }) {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: isCompact ? 16 : 18, weight: .semibold))
-                    .frame(width: isCompact ? 30 : 34, height: isCompact ? 30 : 34)
-                    .background(theme.surface)
-                    .clipShape(Circle())
-            }
-            .disabled(!canGoForward)
-            .opacity(canGoForward ? 1 : 0.35)
-
-            Button(action: { webView?.reload() }) {
-                Image(systemName: "arrow.clockwise")
-                    .font(.system(size: isCompact ? 14 : 16, weight: .semibold))
-                    .frame(width: isCompact ? 30 : 34, height: isCompact ? 30 : 34)
-                    .background(theme.surface)
-                    .clipShape(Circle())
-            }
-
-            TextField("Search or enter URL", text: $addressBarText)
-                .textFieldStyle(.plain)
-                .font(.system(size: isCompact ? 12 : 14))
-                .foregroundColor(.primary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(theme.surface)
-                .cornerRadius(16)
-                .onSubmit { submitAddressBar() }
-
-            Button(action: { showSettings = true }) {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: isCompact ? 14 : 16, weight: .semibold))
-                    .frame(width: isCompact ? 30 : 34, height: isCompact ? 30 : 34)
-                    .background(theme.surface)
-                    .clipShape(Circle())
-            }
-        }
-        .padding(.horizontal, isCompact ? 8 : 12)
-        .padding(.vertical, isCompact ? 6 : 10)
-        .background(theme.background)
-    }
-
-    var bottomBar: some View {
-        HStack(spacing: 0) {
-            ForEach(Tab.allCases) { t in
-                Button(action: { tab = t }) {
-                    VStack(spacing: 2) {
-                        Image(systemName: t.icon)
-                            .font(.system(size: isCompact ? 15 : 18, weight: .medium))
-                        if !isCompact {
-                            Text(t.rawValue)
-                                .font(.system(size: 9, weight: .medium))
-                        }
-                    }
-                    .foregroundColor(tab == t ? theme.accent : .secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, isCompact ? 5 : 8)
-                }
-            }
-        }
-        .background(theme.surface)
-        .overlay(Divider(), alignment: .top)
-    }
-
-    var browserTab: some View {
-        ZStack {
-            if let wv = webView {
-                BrowserView(url: $url, title: $title, favicon: $favicon, canGoBack: $canGoBack, canGoForward: $canGoForward, isLoading: $isLoading)
-                    .environmentObject(theme)
-            }
-            if isLoading {
-                ProgressView()
-                    .tint(theme.accent)
-                    .scaleEffect(0.8)
-            }
-        }
-        .background(theme.background)
-    }
-
-    func submitAddressBar() {
-        let s = addressBarText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !s.isEmpty else { return }
-        if s.contains("://") || (s.contains(".") && !s.contains(" ")) {
-            loadURL(s, in: webView)
         } else {
-            if let u = searchEngine.url(for: s) {
-                wvLoad(u, in: webView)
-                url = u.absoluteString
-                addressBarText = s
+            if let u = searchEngine.url(for: trimmed) {
+                self.url = u.absoluteString
+                addressBarText = u.absoluteString
+                webView?.load(URLRequest(url: u))
             }
         }
-    }
-
-    func wvLoad(_ u: URL, in wv: WKWebView?) {
-        guard let wv = wv else { return }
-        wv.load(URLRequest(url: u))
-    }
-
-    func loadURL(_ s: String, in wv: WKWebView?) {
-        guard let wv = wv else { return }
-        var str = s.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !str.contains("://") { str = "https://" + str }
-        guard let u = URL(string: str) else { return }
-        wv.load(URLRequest(url: u))
-        url = str
-        addressBarText = str
     }
 
     var settingsSheet: some View {
         NavigationView {
             List {
                 Section("Search Engine") {
-                    ForEach(SearchEngine.allCases) { engine in
-                        Button(action: {
-                            searchEngine = engine
-                            engine.save()
-                        }) {
-                            HStack {
-                                Image(systemName: engine.icon)
-                                    .foregroundColor(theme.accent)
-                                Text(engine.rawValue)
-                                Spacer()
-                                if searchEngine == engine {
-                                    Image(systemName: "checkmark")
-                                        .foregroundColor(theme.accent)
-                                }
-                            }
+                    Picker("Engine", selection: $searchEngine) {
+                        ForEach(SearchEngine.allCases) { e in
+                            Label(e.rawValue, systemImage: e.icon).tag(e)
                         }
                     }
+                    .onChange(of: searchEngine, perform: { _ in searchEngine.save() })
                 }
                 Section("Ad Blocker") {
                     Toggle("Block ads", isOn: $adBlockEnabled)
                         .tint(theme.accent)
-                        .onChange(of: adBlockEnabled, perform: { _ in AdBlocker.shared.enabled = adBlockEnabled })
                 }
-                Section("Repair") {
-                    Button(action: repair) {
-                        HStack {
-                            Image(systemName: "wrench.and.screwdriver")
-                                .foregroundColor(theme.accent)
-                            Text("Repair & Reset")
-                            Spacer()
-                        }
+                Section("Maintenance") {
+                    Button(action: { repair() }) {
+                        Label("Repair & Reset", systemImage: "wrench.and.screwdriver")
                     }
-                    Button(action: clearCache) {
-                        HStack {
-                            Image(systemName: "trash")
-                                .foregroundColor(.red)
-                            Text("Clear Cache")
-                            Spacer()
-                        }
+                    Button(action: { clearCache() }) {
+                        Label("Clear Cache", systemImage: "trash")
                     }
                 }
                 Section("About") {
                     HStack {
-                        Text("BrowSir")
+                        Text("Version")
                         Spacer()
-                        Text("v1.0.0").foregroundColor(.secondary)
+                        Text("1.0.0").foregroundColor(.secondary)
+                    }
+                    HStack {
+                        Text("Build")
+                        Spacer()
+                        Text("BrowSir").foregroundColor(.secondary)
                     }
                 }
             }
@@ -256,26 +262,27 @@ struct ContentView: View {
     }
 
     func repair() {
-        canGoBack = false
-        canGoForward = false
-        isLoading = false
-        favicon = nil
-        title = ""
-        addressBarText = "https://duckduckgo.com"
+        adBlockEnabled = true
+        AdBlocker.shared.enabled = true
+        searchEngine = .duckduckgo
+        searchEngine.save()
+        theme.current = .dark
         url = "https://duckduckgo.com"
-        if let wv = webView {
-            wv.load(URLRequest(url: URL(string: "https://duckduckgo.com")!))
-        }
+        addressBarText = url
+        if let u = URL(string: url) { webView?.load(URLRequest(url: u)) }
+        showSettings = false
     }
 
     func clearCache() {
-        if let wv = webView {
-            let dataStore = wv.configuration.websiteDataStore
-            Task { @MainActor in
-                await dataStore.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: Date.distantPast)
-                wv.reload()
-            }
-        }
+        let dataStore = WKWebsiteDataStore.default()
+        let types = WKWebsiteDataStore.allWebsiteDataTypes()
+        dataStore.removeData(ofTypes: types, modifiedSince: Date.distantPast) { }
+        showSettings = false
     }
 }
+
+
+
+
+
 
