@@ -1,4 +1,4 @@
-import SwiftUI
+﻿import SwiftUI
 import WebKit
 
 struct ContentView: View {
@@ -23,7 +23,7 @@ struct ContentView: View {
     @State var searchEngine = SearchEngine.load()
 
     enum Tab: String, CaseIterable {
-        case browser, downloads, network, subdomains, themes, ports, settings
+        case browser, downloads, network, subdomains, themes, ports, bot, settings
         var title: String {
             switch self {
             case .browser: return "Browser"
@@ -32,6 +32,7 @@ struct ContentView: View {
             case .subdomains: return "Subdomains"
             case .themes: return "Themes"
             case .ports: return "Ports"
+            case .bot: return "Bot"
             case .settings: return "Settings"
             }
         }
@@ -43,6 +44,7 @@ struct ContentView: View {
             case .subdomains: return "globe"
             case .themes: return "paintbrush"
             case .ports: return "network"
+            case .bot: return "terminal"
             case .settings: return "gearshape"
             }
         }
@@ -184,6 +186,7 @@ addressBarText = url
                     else if activeTab == .subdomains { subdomainTab }
                     else if activeTab == .themes { themesTab }
                     else if activeTab == .ports { portsTab }
+                    else if activeTab == .bot { BotTab() }
                 }
                 .background(theme.background)
             }
@@ -284,6 +287,7 @@ addressBarText = url
         showSettings = false
     }
 }
+
 
 
 
