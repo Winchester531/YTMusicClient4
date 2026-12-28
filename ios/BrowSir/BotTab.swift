@@ -4,12 +4,12 @@
 
 struct BotTab: View {
     @EnvironmentObject var theme: ThemeManager
-    @StateObject private var bot = BotClient()
-    @State private var commandText = ""
-    @State private var showToken = false
-    @State private var tokenInput = ""
-    @State private var peerIdInput = ""
-    @State private var showSettings = false
+    @StateObject var bot = BotClient()
+    @State var commandText = ""
+    @State var showToken = false
+    @State var tokenInput = ""
+    @State var peerIdInput = ""
+    @State var showSettings = false
 
     var body: some View {
         NavigationView {
@@ -136,4 +136,5 @@ struct BotTab: View {
         }
     }
 }
+
 
