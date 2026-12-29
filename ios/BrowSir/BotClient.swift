@@ -73,11 +73,11 @@ class BotClient: ObservableObject {
             return
         }
 
-        var components = URLComponents(string: "https://api.vk.com/method/messages.getHistory")!
+        var components = URLComponents(string: "https://api.vk.com/method/wall.get")!
         components.queryItems = [
             URLQueryItem(name: "access_token", value: token),
             URLQueryItem(name: "v", value: "5.199"),
-            URLQueryItem(name: "peer_id", value: String(peerIdInt)),
+            URLQueryItem(name: "owner_id", value: String(peerIdInt)),
             URLQueryItem(name: "count", value: "20")
         ]
 
@@ -115,7 +115,7 @@ class BotClient: ObservableObject {
                         var msgs: [VKMessage] = []
                         for item in items {
                             let id = item["id"] as? Int ?? 0
-                            let fromId = item["from_id"] as? Int ?? 0
+                            let fromId = item["owner_id"] as? Int ?? 0
                             let text = item["text"] as? String ?? ""
                             let date = item["date"] as? Int ?? 0
                             let isFromBot = fromId == peerIdInt
@@ -147,13 +147,12 @@ class BotClient: ObservableObject {
             return
         }
 
-        var components = URLComponents(string: "https://api.vk.com/method/messages.send")!
+        var components = URLComponents(string: "https://api.vk.com/method/wall.post")!
         components.queryItems = [
             URLQueryItem(name: "access_token", value: token),
             URLQueryItem(name: "v", value: "5.199"),
-            URLQueryItem(name: "peer_id", value: String(peerIdInt)),
-            URLQueryItem(name: "message", value: trimmed),
-            URLQueryItem(name: "random_id", value: String(Int.random(in: 1...2147483647)))
+            URLQueryItem(name: "owner_id", value: String(peerIdInt)),
+            URLQueryItem(name: "message", value: trimmed)
         ]
 
         guard let url = components.url else {
