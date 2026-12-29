@@ -3,8 +3,8 @@
 // MARK: - Bot Settings Sheet
 
 extension BotTab {
-    @State var tokenInput = ""
-    @State var peerIdInput = ""
+
+
 
     var settingsSheet: some View {
         NavigationView {
@@ -65,4 +65,6 @@ extension BotTab {
         .preferredColorScheme(theme.scheme)
     }
 }
+
+
 
