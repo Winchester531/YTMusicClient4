@@ -6,7 +6,9 @@ struct BotTab: View {
     @EnvironmentObject var theme: ThemeManager
     @StateObject var bot = BotClient()
     @State var messageText = ""
-    @State var showSettings = false`n    @State var tokenInput = ""`n    @State var peerIdInput = ""
+    @State var showSettings = false
+    @State var tokenInput = ""
+    @State var peerIdInput = ""
 
     var body: some View {
         NavigationView {
@@ -126,8 +128,14 @@ struct BotTab: View {
         }
         .preferredColorScheme(theme.scheme)
         .sheet(isPresented: $showSettings) { settingsSheet }
-        .onAppear {\n            bot.loadConfig()\n            tokenInput = bot.token\n            peerIdInput = bot.peerId\n        }
+        .onAppear {
+            bot.loadConfig()
+            tokenInput = bot.token
+            peerIdInput = bot.peerId
+        }
     }
 }
+
+
 
 
