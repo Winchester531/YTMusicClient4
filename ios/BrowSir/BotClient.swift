@@ -74,7 +74,7 @@ class BotClient: ObservableObject {
                         return
                     }
                     self?.isOnline = true
-                    self?.logs = ["✅ Bot is online", "Peer ID: \(self?.peerId ?? "")", "Token: \(String((self?.token ?? "").prefix(8))…"]
+                    let shortToken = String((self?.token ?? "").prefix(8)); self?.logs = ["Bot is online", "Peer ID: \(self?.peerId ?? "")", "Token: \(shortToken)..."]
                 } else {
                     self?.logs = ["Invalid response"]
                     self?.isOnline = false
@@ -115,3 +115,4 @@ class BotClient: ObservableObject {
         }.resume()
     }
 }
+
