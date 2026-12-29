@@ -1,14 +1,13 @@
 ﻿import SwiftUI
 
-// MARK: - VK Bot Client (iOS 15)
+// MARK: - Local Agent Client (iOS 15)
 
 struct BotTab: View {
     @EnvironmentObject var theme: ThemeManager
     @StateObject var bot = BotClient()
     @State var commandText = ""
-    @State var showToken = false
-    @State var tokenInput = ""
-    @State var peerIdInput = ""
+    @State var hostInput = ""
+    @State var portInput = "8765"
     @State var showSettings = false
 
     var body: some View {
@@ -40,9 +39,9 @@ struct BotTab: View {
                         Image(systemName: "key")
                             .font(.system(size: 40))
                             .foregroundColor(.secondary)
-                        Text("Configure VK Bot")
+                        Text("Configure Agent")
                             .font(.system(size: 16, weight: .semibold))
-                        Text("Enter your VK community token and peer ID to connect.")
+                        Text("Enter the IP address of the PC running Agent.exe")
                             .font(.system(size: 12))
                             .foregroundColor(.secondary)
                             .multilineTextAlignment(.center)
@@ -65,7 +64,7 @@ struct BotTab: View {
                         Text(bot.isOnline ? "Online" : "Offline")
                             .font(.system(size: 12, weight: .medium))
                         Spacer()
-                        Text("Peer: \(bot.peerId)")
+                        Text("\(bot.host):\(bot.port)")
                             .font(.system(size: 10))
                             .foregroundColor(.secondary)
                     }
@@ -75,12 +74,7 @@ struct BotTab: View {
                     Divider()
 
                     List {
-                        Section("Recent Events") {
-                            if bot.logs.isEmpty {
-                                Text("No events yet")
-                                    .foregroundColor(.secondary)
-                                    .font(.system(size: 12))
-                            }
+                        Section("Status") {
                             ForEach(bot.logs, id: \.self) { line in
                                 Text(line)
                                     .font(.system(size: 10, design: .monospaced))
@@ -105,7 +99,7 @@ struct BotTab: View {
                     .listStyle(.plain)
 
                     HStack(spacing: 8) {
-                        TextField("Type a command (e.g. /status)", text: $commandText)
+                        TextField("Type a command", text: $commandText)
                             .textFieldStyle(.roundedBorder)
                             .font(.system(size: 13))
                             .onSubmit { bot.sendCommand(commandText); commandText = "" }
@@ -131,10 +125,8 @@ struct BotTab: View {
         .sheet(isPresented: $showSettings) { settingsSheet }
         .onAppear {
             bot.loadConfig()
-            tokenInput = bot.token
-            peerIdInput = bot.peerId
+            hostInput = bot.host
+            portInput = bot.port
         }
     }
 }
-
-
