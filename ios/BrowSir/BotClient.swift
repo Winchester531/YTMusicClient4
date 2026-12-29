@@ -1,60 +1,76 @@
-﻿import SwiftUI
+import SwiftUI
 
-// MARK: - Local Agent Client (iOS 15)
+// MARK: - VK Bot Client (iOS 15)
+
+struct VKMessage: Identifiable {
+    let id: Int
+    let fromId: Int
+    let text: String
+    let date: Int
+    let isFromBot: Bool
+}
 
 class BotClient: ObservableObject {
     @Published var isConfigured = false
     @Published var isOnline = false
     @Published var isLoading = false
-    @Published var logs: [String] = []
-    @Published var commands: [String] = ["/status", "/screenshot", "/logs"]
-    @Published var host = ""
-    @Published var port = "8765"
-    @Published var systemInfo: [String: Any] = [:]
+    @Published var messages: [VKMessage] = []
+    @Published var token = ""
+    @Published var peerId = ""
+    @Published var errorText = ""
 
     private let defaults = UserDefaults.standard
-    private let hostKey = "agent_host"
-    private let portKey = "agent_port"
+    private let tokenKey = "vk_token"
+    private let peerIdKey = "vk_peer_id"
 
     func loadConfig() {
-        host = defaults.string(forKey: hostKey) ?? ""
-        port = defaults.string(forKey: portKey) ?? "8765"
-        isConfigured = !host.isEmpty
+        token = defaults.string(forKey: tokenKey) ?? ""
+        peerId = defaults.string(forKey: peerIdKey) ?? ""
+        isConfigured = !token.isEmpty && !peerId.isEmpty
         if isConfigured { refresh() }
     }
 
-    func saveConfig(host: String, port: String) {
-        defaults.set(host, forKey: hostKey)
-        defaults.set(port, forKey: portKey)
-        self.host = host
-        self.port = port
-        isConfigured = !host.isEmpty
+    func saveConfig(token: String, peerId: String) {
+        defaults.set(token, forKey: tokenKey)
+        defaults.set(peerId, forKey: peerIdKey)
+        self.token = token
+        self.peerId = peerId
+        isConfigured = !token.isEmpty && !peerId.isEmpty
         if isConfigured { refresh() }
     }
 
     func disconnect() {
-        defaults.removeObject(forKey: hostKey)
-        defaults.removeObject(forKey: portKey)
-        host = ""
-        port = "8765"
+        defaults.removeObject(forKey: tokenKey)
+        defaults.removeObject(forKey: peerIdKey)
+        token = ""
+        peerId = ""
         isConfigured = false
         isOnline = false
-        logs = []
-        systemInfo = [:]
-    }
-
-    func baseURL() -> String {
-        return "http://\(host):\(port)"
+        messages = []
     }
 
     func refresh() {
         guard isConfigured else { return }
         isLoading = true
-        isOnline = false
-        logs = ["Checking agent status…"]
+        errorText = ""
 
-        guard let url = URL(string: "\(baseURL())/status") else {
-            logs = ["Invalid URL"]
+        let peerIdInt = Int(peerId) ?? 0
+        guard peerIdInt != 0 else {
+            errorText = "Invalid peer ID"
+            isLoading = false
+            return
+        }
+
+        var components = URLComponents(string: "https://api.vk.com/method/messages.getHistory")!
+        components.queryItems = [
+            URLQueryItem(name: "access_token", value: token),
+            URLQueryItem(name: "v", value: "5.199"),
+            URLQueryItem(name: "peer_id", value: String(peerIdInt)),
+            URLQueryItem(name: "count", value: "20")
+        ]
+
+        guard let url = components.url else {
+            errorText = "Invalid URL"
             isLoading = false
             return
         }
@@ -63,121 +79,98 @@ class BotClient: ObservableObject {
             DispatchQueue.main.async {
                 self?.isLoading = false
                 if let error = error {
-                    self?.logs = ["Error: \(error.localizedDescription)"]
+                    self?.errorText = "Error: \\(error.localizedDescription)"
                     self?.isOnline = false
                     return
                 }
                 guard let data = data else {
-                    self?.logs = ["No data received"]
+                    self?.errorText = "No data received"
                     self?.isOnline = false
                     return
                 }
-                if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-                    if json["ok"] as? Bool == true {
+                do {
+                    let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+                    if let error = json?["error"] as? [String: Any] {
+                        let msg = error["error_msg"] as? String ?? "Unknown error"
+                        self?.errorText = "VK error: \\(msg)"
+                        self?.isOnline = false
+                        return
+                    }
+                    if let response = json?["response"] as? [String: Any],
+                       let items = response["items"] as? [[String: Any]] {
                         self?.isOnline = true
-                        self?.systemInfo = json
-                        let hostname = json["hostname"] as? String ?? "?"
-                        let cpus = json["cpus"] as? Int ?? 0
-                        let mem = json["totalMem"] as? Int ?? 0
-                        let memGB = mem / 1024 / 1024 / 1024
-                        self?.logs = ["✅ Agent online", "Host: \(hostname)", "CPUs: \(cpus)", "RAM: \(memGB) GB"]
+                        self?.errorText = ""
+                        var msgs: [VKMessage] = []
+                        for item in items {
+                            let id = item["id"] as? Int ?? 0
+                            let fromId = item["from_id"] as? Int ?? 0
+                            let text = item["text"] as? String ?? ""
+                            let date = item["date"] as? Int ?? 0
+                            let isFromBot = fromId == peerIdInt
+                            msgs.append(VKMessage(id: id, fromId: fromId, text: text, date: date, isFromBot: isFromBot))
+                        }
+                        self?.messages = msgs.reversed()
                     } else {
-                        self?.logs = ["Agent returned error"]
+                        self?.errorText = "No messages found"
                         self?.isOnline = false
                     }
-                } else {
-                    self?.logs = ["Invalid response"]
+                } catch {
+                    self?.errorText = "Parse error: \\(error.localizedDescription)"
                     self?.isOnline = false
                 }
             }
         }.resume()
     }
 
-    func sendCommand(_ command: String) {
-        let trimmed = command.trimmingCharacters(in: .whitespaces)
+    func sendMessage(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty, isConfigured else { return }
         isLoading = true
 
-        if trimmed == "/screenshot" {
-            guard let url = URL(string: "\(baseURL())/screenshot") else {
-                isLoading = false
-                return
-            }
-            URLSession.shared.dataTask(with: url) { [weak self] data, response, error in
-                DispatchQueue.main.async {
-                    self?.isLoading = false
-                    if let error = error {
-                        self?.logs.append("Error: \(error.localizedDescription)")
-                        return
-                    }
-                    if let data = data, data.count > 0 {
-                        self?.logs.append("✅ Screenshot received (\(data.count) bytes)")
-                    } else {
-                        self?.logs.append("No screenshot data")
-                    }
-                }
-            }.resume()
-            return
-        }
-
-        if trimmed == "/logs" {
-            guard let url = URL(string: "\(baseURL())/logs") else {
-                isLoading = false
-                return
-            }
-            URLSession.shared.dataTask(with: url) { [weak self] data, response, error in
-                DispatchQueue.main.async {
-                    self?.isLoading = false
-                    if let error = error {
-                        self?.logs.append("Error: \(error.localizedDescription)")
-                        return
-                    }
-                    guard let data = data else { return }
-                    if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                       let logs = json["logs"] as? [String] {
-                        self?.logs = logs
-                    }
-                }
-            }.resume()
-            return
-        }
-
-        // /status or custom command
-        let cmd = trimmed.hasPrefix("/") ? trimmed : "/\(trimmed)"
-        if cmd == "/status" {
-            refresh()
-            return
-        }
-
-        // Custom command via /exec
-        let body = "{\"command\":\"\(trimmed.replacingOccurrences(of: "\"", with: "\\\""))\"}"
-        guard let url = URL(string: "\(baseURL())/exec") else {
+        let peerIdInt = Int(peerId) ?? 0
+        guard peerIdInt != 0 else {
+            errorText = "Invalid peer ID"
             isLoading = false
             return
         }
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = body.data(using: .utf8)
 
-        URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
+        var components = URLComponents(string: "https://api.vk.com/method/messages.send")!
+        components.queryItems = [
+            URLQueryItem(name: "access_token", value: token),
+            URLQueryItem(name: "v", value: "5.199"),
+            URLQueryItem(name: "peer_id", value: String(peerIdInt)),
+            URLQueryItem(name: "message", value: trimmed),
+            URLQueryItem(name: "random_id", value: String(Int.random(in: 1...2147483647)))
+        ]
+
+        guard let url = components.url else {
+            errorText = "Invalid URL"
+            isLoading = false
+            return
+        }
+
+        URLSession.shared.dataTask(with: url) { [weak self] data, response, error in
             DispatchQueue.main.async {
                 self?.isLoading = false
                 if let error = error {
-                    self?.logs.append("Error: \(error.localizedDescription)")
+                    self?.errorText = "Error: \\(error.localizedDescription)"
                     return
                 }
-                guard let data = data else { return }
-                if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-                    let stdout = json["stdout"] as? String ?? ""
-                    let stderr = json["stderr"] as? String ?? ""
-                    let error = json["error"] as? String
-                    if let error = error {
-                        self?.logs.append("Error: \(error)")
-                    } else {
-                        self?.logs.append("✅ \(stdout)")
-                        if !stderr.isEmpty { self?.logs.append("stderr: \(stderr)") }
+                guard let data = data else {
+                    self?.errorText = "No data received"
+                    return
+                }
+                do {
+                    let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+                    if let error = json?["error"] as? [String: Any] {
+                        let msg = error["error_msg"] as? String ?? "Unknown error"
+                        self?.errorText = "VK error: \\(msg)"
+                        return
                     }
+                    self?.errorText = ""
+                    self?.refresh()
+                } catch {
+                    self?.errorText = "Parse error: \\(error.localizedDescription)"
                 }
             }
         }.resume()

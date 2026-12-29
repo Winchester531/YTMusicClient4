@@ -1,14 +1,12 @@
 ﻿import SwiftUI
 
-// MARK: - Local Agent Client (iOS 15)
+// MARK: - VK Bot Tab (iOS 15)
 
 struct BotTab: View {
     @EnvironmentObject var theme: ThemeManager
     @StateObject var bot = BotClient()
-    @State var commandText = ""
-    @State var hostInput = ""
-    @State var portInput = "8765"
-    @State var showSettings = false
+    @State var messageText = ""
+    @State var showSettings = false`n    @State var tokenInput = ""`n    @State var peerIdInput = ""
 
     var body: some View {
         NavigationView {
@@ -39,9 +37,9 @@ struct BotTab: View {
                         Image(systemName: "key")
                             .font(.system(size: 40))
                             .foregroundColor(.secondary)
-                        Text("Configure Agent")
+                        Text("Configure VK Bot")
                             .font(.system(size: 16, weight: .semibold))
-                        Text("Enter the IP address of the PC running Agent.exe")
+                        Text("Enter your VK token and peer ID")
                             .font(.system(size: 12))
                             .foregroundColor(.secondary)
                             .multilineTextAlignment(.center)
@@ -64,7 +62,7 @@ struct BotTab: View {
                         Text(bot.isOnline ? "Online" : "Offline")
                             .font(.system(size: 12, weight: .medium))
                         Spacer()
-                        Text("\(bot.host):\(bot.port)")
+                        Text("Peer: \\(bot.peerId)")
                             .font(.system(size: 10))
                             .foregroundColor(.secondary)
                     }
@@ -73,37 +71,42 @@ struct BotTab: View {
 
                     Divider()
 
+                    if !bot.errorText.isEmpty {
+                        Text(bot.errorText)
+                            .font(.system(size: 11))
+                            .foregroundColor(.red)
+                            .padding(8)
+                            .background(theme.background)
+                    }
+
                     List {
-                        Section("Status") {
-                            ForEach(bot.logs, id: \.self) { line in
-                                Text(line)
-                                    .font(.system(size: 10, design: .monospaced))
-                                    .lineLimit(3)
-                                    .foregroundColor(.secondary)
-                            }
-                        }
-                        Section("Commands") {
-                            ForEach(bot.commands, id: \.self) { cmd in
-                                Button(action: { bot.sendCommand(cmd) }) {
-                                    HStack {
-                                        Image(systemName: "terminal")
-                                            .foregroundColor(theme.accent)
-                                        Text(cmd)
-                                            .font(.system(size: 12, design: .monospaced))
-                                        Spacer()
-                                    }
+                        ForEach(bot.messages) { msg in
+                            HStack(alignment: .top, spacing: 8) {
+                                if msg.isFromBot {
+                                    Image(systemName: "cpu")
+                                        .foregroundColor(theme.accent)
+                                        .font(.system(size: 12))
+                                } else {
+                                    Image(systemName: "iphone")
+                                        .foregroundColor(.green)
+                                        .font(.system(size: 12))
                                 }
+                                Text(msg.text)
+                                    .font(.system(size: 13))
+                                    .lineLimit(6)
+                                Spacer()
                             }
+                            .padding(.vertical, 2)
                         }
                     }
                     .listStyle(.plain)
 
                     HStack(spacing: 8) {
-                        TextField("Type a command", text: $commandText)
+                        TextField("Type a message…", text: $messageText)
                             .textFieldStyle(.roundedBorder)
                             .font(.system(size: 13))
-                            .onSubmit { bot.sendCommand(commandText); commandText = "" }
-                        Button(action: { bot.sendCommand(commandText); commandText = "" }) {
+                            .onSubmit { bot.sendMessage(messageText); messageText = "" }
+                        Button(action: { bot.sendMessage(messageText); messageText = "" }) {
                             Image(systemName: "paperplane.fill")
                                 .font(.system(size: 14, weight: .semibold))
                                 .frame(width: 36, height: 36)
@@ -111,7 +114,7 @@ struct BotTab: View {
                                 .foregroundColor(.white)
                                 .clipShape(Circle())
                         }
-                        .disabled(commandText.trimmingCharacters(in: .whitespaces).isEmpty || bot.isLoading)
+                        .disabled(messageText.trimmingCharacters(in: .whitespaces).isEmpty || bot.isLoading)
                     }
                     .padding(10)
                     .background(theme.background)
@@ -123,10 +126,8 @@ struct BotTab: View {
         }
         .preferredColorScheme(theme.scheme)
         .sheet(isPresented: $showSettings) { settingsSheet }
-        .onAppear {
-            bot.loadConfig()
-            hostInput = bot.host
-            portInput = bot.port
-        }
+        .onAppear {\n            bot.loadConfig()\n            tokenInput = bot.token\n            peerIdInput = bot.peerId\n        }
     }
 }
+
+
