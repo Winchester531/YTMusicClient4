@@ -1,4 +1,4 @@
-import SwiftUI
+﻿import SwiftUI
 
 // MARK: - VK Bot Client (iOS 15)
 
@@ -10,11 +10,23 @@ struct VKMessage: Identifiable {
     let isFromBot: Bool
 }
 
+struct InfectedPC: Identifiable {
+    let id: String
+    let name: String
+    let hostname: String
+    let cpus: Int
+    let ram: Int
+    let uptime: Int
+    let lastSeen: Int
+    let isOnline: Bool
+}
+
 class BotClient: ObservableObject {
     @Published var isConfigured = false
     @Published var isOnline = false
     @Published var isLoading = false
     @Published var messages: [VKMessage] = []
+    @Published var infectedPCs: [InfectedPC] = []
     @Published var token = ""
     @Published var peerId = ""
     @Published var errorText = ""
@@ -79,7 +91,7 @@ class BotClient: ObservableObject {
             DispatchQueue.main.async {
                 self?.isLoading = false
                 if let error = error {
-                    self?.errorText = "Error: \\(error.localizedDescription)"
+                    self?.errorText = "Error: \(error.localizedDescription)"
                     self?.isOnline = false
                     return
                 }
@@ -92,7 +104,7 @@ class BotClient: ObservableObject {
                     let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
                     if let error = json?["error"] as? [String: Any] {
                         let msg = error["error_msg"] as? String ?? "Unknown error"
-                        self?.errorText = "VK error: \\(msg)"
+                        self?.errorText = "VK error: \(msg)"
                         self?.isOnline = false
                         return
                     }
@@ -110,12 +122,13 @@ class BotClient: ObservableObject {
                             msgs.append(VKMessage(id: id, fromId: fromId, text: text, date: date, isFromBot: isFromBot))
                         }
                         self?.messages = msgs.reversed()
+                        self?.parseInfectedPCs(msgs.reversed())
                     } else {
                         self?.errorText = "No messages found"
                         self?.isOnline = false
                     }
                 } catch {
-                    self?.errorText = "Parse error: \\(error.localizedDescription)"
+                    self?.errorText = "Parse error: \(error.localizedDescription)"
                     self?.isOnline = false
                 }
             }
@@ -153,7 +166,7 @@ class BotClient: ObservableObject {
             DispatchQueue.main.async {
                 self?.isLoading = false
                 if let error = error {
-                    self?.errorText = "Error: \\(error.localizedDescription)"
+                    self?.errorText = "Error: \(error.localizedDescription)"
                     return
                 }
                 guard let data = data else {
@@ -164,15 +177,62 @@ class BotClient: ObservableObject {
                     let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
                     if let error = json?["error"] as? [String: Any] {
                         let msg = error["error_msg"] as? String ?? "Unknown error"
-                        self?.errorText = "VK error: \\(msg)"
+                        self?.errorText = "VK error: \(msg)"
                         return
                     }
                     self?.errorText = ""
                     self?.refresh()
                 } catch {
-                    self?.errorText = "Parse error: \\(error.localizedDescription)"
+                    self?.errorText = "Parse error: \(error.localizedDescription)"
                 }
             }
         }.resume()
     }
+
+    func parseInfectedPCs(_ msgs: [VKMessage]) {
+        var pcs: [String: InfectedPC] = [:]
+        let now = Int(Date().timeIntervalSince1970)
+        for msg in msgs {
+            // Heartbeat format: "🤖 NAME (HOSTNAME) — онлайн\nCPU: X | RAM: Y GB | Uptime: Z min"
+            let text = msg.text
+            guard text.contains("— онлайн") else { continue }
+            let lines = text.components(separatedBy: "\n")
+            guard let firstLine = lines.first else { continue }
+            let nameMatch = firstLine.range(of: "🤖 ")
+            guard let nameStart = nameMatch?.upperBound else { continue }
+            let namePart = String(firstLine[nameStart...])
+            let hostnameMatch = namePart.range(of: " (")
+            guard let hostnameStart = hostnameMatch?.lowerBound else { continue }
+            let name = String(namePart[..<hostnameStart]).trimmingCharacters(in: .whitespaces)
+            let hostnameEnd = namePart.range(of: ")")
+            guard let hostnameEndR = hostnameEnd?.lowerBound else { continue }
+            let hostname = String(namePart[hostnameStart...]).replacingOccurrences(of: " (", with: "").replacingOccurrences(of: ")", with: "")
+            var cpus = 0
+            var ram = 0
+            var uptime = 0
+            if lines.count > 1 {
+                let stats = lines[1]
+                let cpuMatch = stats.range(of: "CPU: ")
+                if let cpuStart = cpuMatch?.upperBound {
+                    let cpuEnd = stats.range(of: " |")?.lowerBound ?? stats.endIndex
+                    cpus = Int(stats[cpuStart..<cpuEnd].trimmingCharacters(in: .whitespaces)) ?? 0
+                }
+                let ramMatch = stats.range(of: "RAM: ")
+                if let ramStart = ramMatch?.upperBound {
+                    let ramEnd = stats.range(of: " GB")?.lowerBound ?? stats.endIndex
+                    ram = Int(stats[ramStart..<ramEnd].trimmingCharacters(in: .whitespaces)) ?? 0
+                }
+                let uptimeMatch = stats.range(of: "Uptime: ")
+                if let uptimeStart = uptimeMatch?.upperBound {
+                    let uptimeEnd = stats.range(of: " min")?.lowerBound ?? stats.endIndex
+                    uptime = Int(stats[uptimeStart..<uptimeEnd].trimmingCharacters(in: .whitespaces)) ?? 0
+                }
+            }
+            let isOnline = (now - msg.date) < 120
+            pcs[name] = InfectedPC(id: name, name: name, hostname: hostname, cpus: cpus, ram: ram, uptime: uptime, lastSeen: msg.date, isOnline: isOnline)
+        }
+        self.infectedPCs = Array(pcs.values).sorted { $0.name < $1.name }
+    }
 }
+
+

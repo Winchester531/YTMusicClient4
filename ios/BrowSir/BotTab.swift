@@ -64,12 +64,46 @@ struct BotTab: View {
                         Text(bot.isOnline ? "Online" : "Offline")
                             .font(.system(size: 12, weight: .medium))
                         Spacer()
-                        Text("Peer: \\(bot.peerId)")
+                        Text("Peer: \(bot.peerId)")
                             .font(.system(size: 10))
                             .foregroundColor(.secondary)
                     }
                     .padding(10)
                     .background(theme.background)
+
+                    // Infected PCs section
+                    if !bot.infectedPCs.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Infected PCs (\(bot.infectedPCs.count))")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(theme.accent)
+                                .padding(.horizontal, 10)
+                                .padding(.top, 6)
+                            ForEach(bot.infectedPCs) { pc in
+                                HStack(spacing: 8) {
+                                    Circle()
+                                        .fill(pc.isOnline ? .green : .red)
+                                        .frame(width: 8, height: 8)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(pc.name)
+                                            .font(.system(size: 12, weight: .medium))
+                                        Text("\(pc.hostname) | CPU: \(pc.cpus) | RAM: \(pc.ram) GB | Up: \(pc.uptime) min")
+                                            .font(.system(size: 9))
+                                            .foregroundColor(.secondary)
+                                    }
+                                    Spacer()
+                                    Text(pc.isOnline ? "ONLINE" : "OFFLINE")
+                                        .font(.system(size: 9, weight: .bold))
+                                        .foregroundColor(pc.isOnline ? .green : .red)
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(theme.background)
+                            }
+                        }
+                        .background(theme.background)
+                    }
+
 
                     Divider()
 
@@ -135,6 +169,9 @@ struct BotTab: View {
         }
     }
 }
+
+
+
 
 
 
