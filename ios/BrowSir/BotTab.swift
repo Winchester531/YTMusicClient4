@@ -107,6 +107,31 @@ struct BotTab: View {
 
                     Divider()
 
+                    if !bot.logs.isEmpty {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Logs")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundColor(.secondary)
+                                .padding(.horizontal, 10)
+                                .padding(.top, 4)
+                            ScrollView {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    ForEach(bot.logs, id: \.self) { log in
+                                        Text(log)
+                                            .font(.system(size: 9, design: .monospaced))
+                                            .foregroundColor(.secondary)
+                                            .padding(.horizontal, 10)
+                                    }
+                                }
+                                .padding(.bottom, 4)
+                            }
+                            .frame(maxHeight: 120)
+                        }
+                        .background(theme.background)
+                    }
+
+                    Divider()
+
                     if !bot.errorText.isEmpty {
                         Text(bot.errorText)
                             .font(.system(size: 11))

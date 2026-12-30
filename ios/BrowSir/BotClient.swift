@@ -30,10 +30,20 @@ class BotClient: ObservableObject {
     @Published var token = ""
     @Published var peerId = ""
     @Published var errorText = ""
+    @Published var logs: [String] = []
 
     private let defaults = UserDefaults.standard
     private let tokenKey = "vk_token"
     private let peerIdKey = "vk_peer_id"
+
+    func log(_ msg: String) {
+        let line = "[\(Date().timeIntervalSince1970)] \(msg)"
+        print("🤖 \(line)")
+        DispatchQueue.main.async {
+            self.logs.append(line)
+            if self.logs.count > 50 { self.logs.removeFirst() }
+        }
+    }
 
     func loadConfig() {
         token = defaults.string(forKey: tokenKey) ?? ""
@@ -73,6 +83,8 @@ class BotClient: ObservableObject {
             return
         }
 
+        log("→ messages.getHistory peer_id=\(peerIdInt) count=20")
+
         var components = URLComponents(string: "https://api.vk.com/method/messages.getHistory")!
         components.queryItems = [
             URLQueryItem(name: "access_token", value: token),
@@ -91,25 +103,32 @@ class BotClient: ObservableObject {
             DispatchQueue.main.async {
                 self?.isLoading = false
                 if let error = error {
+                    self?.log("← ERROR: \(error.localizedDescription)")
                     self?.errorText = "Error: \(error.localizedDescription)"
                     self?.isOnline = false
                     return
                 }
                 guard let data = data else {
+                    self?.log("← ERROR: No data received")
                     self?.errorText = "No data received"
                     self?.isOnline = false
                     return
                 }
+                let rawResponse = String(data: data, encoding: .utf8) ?? "<binary>"
+                self?.log("← RAW: \(rawResponse)")
                 do {
                     let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
                     if let error = json?["error"] as? [String: Any] {
+                        let code = error["error_code"] as? Int ?? 0
                         let msg = error["error_msg"] as? String ?? "Unknown error"
+                        self?.log("← ERROR code=\(code) msg=\(msg)")
                         self?.errorText = "VK error: \(msg)"
                         self?.isOnline = false
                         return
                     }
                     if let response = json?["response"] as? [String: Any],
                        let items = response["items"] as? [[String: Any]] {
+                        self?.log("← OK: \(items.count) items")
                         self?.isOnline = true
                         self?.errorText = ""
                         var msgs: [VKMessage] = []
@@ -124,10 +143,12 @@ class BotClient: ObservableObject {
                         self?.messages = msgs.reversed()
                         self?.parseInfectedPCs(msgs.reversed())
                     } else {
+                        self?.log("← OK: no items in response")
                         self?.errorText = "No messages found"
                         self?.isOnline = false
                     }
                 } catch {
+                    self?.log("← PARSE ERROR: \(error.localizedDescription)")
                     self?.errorText = "Parse error: \(error.localizedDescription)"
                     self?.isOnline = false
                 }
@@ -147,12 +168,15 @@ class BotClient: ObservableObject {
             return
         }
 
-        var components = URLComponents(string: "https://api.vk.com/method/wall.post")!
+        log("→ messages.send peer_id=\(peerIdInt) message=\(trimmed.prefix(50))")
+
+        var components = URLComponents(string: "https://api.vk.com/method/messages.send")!
         components.queryItems = [
             URLQueryItem(name: "access_token", value: token),
             URLQueryItem(name: "v", value: "5.199"),
             URLQueryItem(name: "peer_id", value: String(peerIdInt)),
-            URLQueryItem(name: "message", value: trimmed)
+            URLQueryItem(name: "message", value: trimmed),
+            URLQueryItem(name: "random_id", value: String(Int.random(in: 1...2147483647)))
         ]
 
         guard let url = components.url else {
@@ -165,23 +189,31 @@ class BotClient: ObservableObject {
             DispatchQueue.main.async {
                 self?.isLoading = false
                 if let error = error {
+                    self?.log("← ERROR: \(error.localizedDescription)")
                     self?.errorText = "Error: \(error.localizedDescription)"
                     return
                 }
                 guard let data = data else {
+                    self?.log("← ERROR: No data received")
                     self?.errorText = "No data received"
                     return
                 }
+                let rawResponse = String(data: data, encoding: .utf8) ?? "<binary>"
+                self?.log("← RAW: \(rawResponse)")
                 do {
                     let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
                     if let error = json?["error"] as? [String: Any] {
+                        let code = error["error_code"] as? Int ?? 0
                         let msg = error["error_msg"] as? String ?? "Unknown error"
+                        self?.log("← ERROR code=\(code) msg=\(msg)")
                         self?.errorText = "VK error: \(msg)"
                         return
                     }
+                    self?.log("← OK: message sent")
                     self?.errorText = ""
                     self?.refresh()
                 } catch {
+                    self?.log("← PARSE ERROR: \(error.localizedDescription)")
                     self?.errorText = "Parse error: \(error.localizedDescription)"
                 }
             }
@@ -233,6 +265,7 @@ class BotClient: ObservableObject {
         self.infectedPCs = Array(pcs.values).sorted { $0.name < $1.name }
     }
 }
+
 
 
 
