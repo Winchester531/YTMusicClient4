@@ -73,11 +73,11 @@ class BotClient: ObservableObject {
             return
         }
 
-        var components = URLComponents(string: "https://api.vk.com/method/wall.get")!
+        var components = URLComponents(string: "https://api.vk.com/method/messages.getHistory")!
         components.queryItems = [
             URLQueryItem(name: "access_token", value: token),
             URLQueryItem(name: "v", value: "5.199"),
-            URLQueryItem(name: "owner_id", value: String(peerIdInt)),
+            URLQueryItem(name: "peer_id", value: String(peerIdInt)),
             URLQueryItem(name: "count", value: "20")
         ]
 
@@ -115,7 +115,7 @@ class BotClient: ObservableObject {
                         var msgs: [VKMessage] = []
                         for item in items {
                             let id = item["id"] as? Int ?? 0
-                            let fromId = item["owner_id"] as? Int ?? 0
+                            let fromId = item["from_id"] as? Int ?? 0
                             let text = item["text"] as? String ?? ""
                             let date = item["date"] as? Int ?? 0
                             let isFromBot = fromId == peerIdInt
@@ -151,7 +151,7 @@ class BotClient: ObservableObject {
         components.queryItems = [
             URLQueryItem(name: "access_token", value: token),
             URLQueryItem(name: "v", value: "5.199"),
-            URLQueryItem(name: "owner_id", value: String(peerIdInt)),
+            URLQueryItem(name: "peer_id", value: String(peerIdInt)),
             URLQueryItem(name: "message", value: trimmed)
         ]
 
@@ -233,5 +233,6 @@ class BotClient: ObservableObject {
         self.infectedPCs = Array(pcs.values).sorted { $0.name < $1.name }
     }
 }
+
 
 
